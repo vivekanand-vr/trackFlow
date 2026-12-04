@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IoClose } from 'react-icons/io5';
-import { FiCopy, FiCheck, FiMail, FiRotateCcw, FiChevronDown, FiChevronUp } from 'react-icons/fi';
+import { FiCopy, FiCheck, FiMail, FiRotateCcw, FiChevronDown, FiChevronUp, FiCheckCircle } from 'react-icons/fi';
 import { SiGmail } from 'react-icons/si';
-import { TEMPLATES, generateEmail, suggestTemplate } from '../../utils/emailTemplates';
+import { TEMPLATES, generateEmail, generateFollowUpEmail, suggestTemplate } from '../../utils/emailTemplates';
+import { needsFollowUp, todayISO, formatDate } from '../../utils/jobs';
 import { loadProfile, saveProfile, NOTICE_PERIOD_OPTIONS } from '../../utils/emailProfile';
 
 const inputClass =
@@ -29,14 +30,22 @@ const copyText = async (text) => {
   }
 };
 
-const EmailDrafterModal = ({ job, onClose }) => {
+const EMAIL_TYPES = [
+  { value: 'application', label: 'Application' },
+  { value: 'followup', label: 'Follow-up' },
+];
+
+const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
   const recruiterContact = job?.recruiterContact || '';
 
+  const [emailType, setEmailType] = useState(() => (job && needsFollowUp(job) ? 'followup' : 'application'));
   const [template, setTemplate] = useState(() => suggestTemplate(job));
+  const [markedOn, setMarkedOn] = useState(job?.followedUpAt || '');
   const [details, setDetails] = useState({
     position: job?.position || '',
     company: job?.company || '',
     jobLink: job?.jobLink || '',
+    appliedOn: job?.date || '',
     recruiterName: job?.recruiterName || '',
     recruiterEmail: recruiterContact.includes('@') ? recruiterContact : '',
   });
@@ -58,9 +67,12 @@ const EmailDrafterModal = ({ job, onClose }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const isFollowUp = emailType === 'followup';
   const generated = useMemo(
-    () => generateEmail({ template, ...details, profile, mentionResume, includeLinks }),
-    [template, details, profile, mentionResume, includeLinks]
+    () => (isFollowUp
+      ? generateFollowUpEmail({ template, ...details, profile, includeLinks })
+      : generateEmail({ template, ...details, profile, mentionResume, includeLinks })),
+    [isFollowUp, template, details, profile, mentionResume, includeLinks]
   );
 
   const subject = subjectOverride ?? generated.subject;
@@ -73,6 +85,12 @@ const EmailDrafterModal = ({ job, onClose }) => {
   const resetEdits = () => {
     setSubjectOverride(null);
     setBodyOverride(null);
+  };
+
+  const handleMarkFollowedUp = () => {
+    const today = todayISO();
+    onMarkFollowedUp(job, today);
+    setMarkedOn(today);
   };
 
   const handleCopy = async (key, text) => {
@@ -109,9 +127,45 @@ const EmailDrafterModal = ({ job, onClose }) => {
               {job ? `Drafting for ${job.company}. ` : ''}Fill in the details, then copy the email and send it yourself.
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-800" aria-label="Close">
-            <IoClose size={28} />
-          </button>
+          <div className="flex items-center gap-3">
+            {job && onMarkFollowedUp && isFollowUp && (
+              markedOn === todayISO() ? (
+                <span className="flex items-center gap-1.5 text-sm text-green-700 font-semibold">
+                  <FiCheckCircle /> Followed up today
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleMarkFollowedUp}
+                  title={markedOn ? `Last followed up ${formatDate(markedOn)}` : 'Resets the follow-up reminder for this job'}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-md border-2 border-green-700 text-green-700 hover:bg-green-700 hover:text-white transition-colors"
+                >
+                  <FiCheckCircle /> Mark as followed up
+                </button>
+              )
+            )}
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-800" aria-label="Close">
+              <IoClose size={28} />
+            </button>
+          </div>
+        </div>
+
+        {/* Email type */}
+        <div className="inline-flex rounded-md border-2 border-[#640d14] overflow-hidden mb-3" role="tablist">
+          {EMAIL_TYPES.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={emailType === value}
+              onClick={() => { setEmailType(value); resetEdits(); }}
+              className={`px-4 py-1.5 text-sm font-semibold transition-colors ${
+                emailType === value ? 'bg-[#640d14] text-white' : 'bg-white text-[#640d14] hover:bg-rose-50'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Template selector */}
@@ -146,6 +200,11 @@ const EmailDrafterModal = ({ job, onClose }) => {
             <Field label="Job link">
               <input name="jobLink" value={details.jobLink} onChange={updateDetail} placeholder="https://..." className={inputClass} />
             </Field>
+            {isFollowUp && (
+              <Field label="Applied on">
+                <input type="date" name="appliedOn" value={details.appliedOn} onChange={updateDetail} className={inputClass} />
+              </Field>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Recruiter name">
                 <input name="recruiterName" value={details.recruiterName} onChange={updateDetail} placeholder="Priya Sharma" className={inputClass} />
@@ -170,10 +229,12 @@ const EmailDrafterModal = ({ job, onClose }) => {
             </Field>
 
             <div className="flex flex-col gap-2 text-sm text-gray-700">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={mentionResume} onChange={(e) => setMentionResume(e.target.checked)} />
-                Mention attached resume
-              </label>
+              {!isFollowUp && (
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={mentionResume} onChange={(e) => setMentionResume(e.target.checked)} />
+                  Mention attached resume
+                </label>
+              )}
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={includeLinks} onChange={(e) => setIncludeLinks(e.target.checked)} />
                 Add LinkedIn and GitHub to the signature
@@ -222,7 +283,7 @@ const EmailDrafterModal = ({ job, onClose }) => {
               <textarea
                 value={body}
                 onChange={(e) => setBodyOverride(e.target.value)}
-                rows={22}
+                rows={isFollowUp ? 14 : 22}
                 className={`${inputClass} leading-relaxed font-sans resize-y`}
               />
             </Field>

@@ -84,6 +84,94 @@ export const mergeJobs = (existing, imported) => {
   return [...existing.filter((job) => !importedIds.has(job.id)), ...imported];
 };
 
+// ---------- Dates ----------
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Parse 'YYYY-MM-DD' as a local date (not UTC) and full ISO strings as-is.
+export const toTime = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime();
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : time;
+};
+
+export const daysSince = (value, now = Date.now()) => {
+  const time = typeof value === 'number' ? value : toTime(value);
+  return time === null ? null : Math.floor((now - time) / DAY_MS);
+};
+
+// Today's date as 'YYYY-MM-DD' in local time.
+export const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+// ---------- Follow-ups ----------
+
+export const FOLLOW_UP_AFTER_DAYS = 7;
+// Statuses where you're waiting on the company. Offered, Rejected and Paused never need a nudge.
+const AWAITING_STATUSES = new Set(['', 'Applied', 'Pending', 'Scheduled', 'Interviewing']);
+
+// Most recent thing that happened on an application: applying, a hiring stage,
+// an edit, or a follow-up you sent. Upcoming stage dates count too, so a job with
+// an interview next week isn't flagged.
+export const getLastActivity = (job) => {
+  const times = [job.date, job.updatedAt, job.followedUpAt, ...job.hiringStages.map(stage => stage.date)]
+    .map(toTime)
+    .filter(time => time !== null);
+  return times.length ? Math.max(...times) : null;
+};
+
+export const getFollowUpDays = (job, now = Date.now()) => {
+  if (!AWAITING_STATUSES.has(job.status)) return null;
+  const last = getLastActivity(job);
+  if (last === null) return null;
+  const days = daysSince(last, now);
+  return days >= FOLLOW_UP_AFTER_DAYS ? days : null;
+};
+
+export const needsFollowUp = (job, now) => getFollowUpDays(job, now) !== null;
+
+// ---------- Search ----------
+
+export const matchesQuery = (job, query) => {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [job.company, job.position, job.location, job.recruiterName, job.notes, ...job.keySkills]
+    .some(value => (value || '').toLowerCase().includes(q));
+};
+
+// ---------- Backups ----------
+
+const LAST_EXPORT_KEY = 'lastExportAt';
+export const BACKUP_REMINDER_DAYS = 7;
+
+export const getLastExportAt = () => localStorage.getItem(LAST_EXPORT_KEY);
+
+// Download all jobs as JSON and remember when, for the backup reminder.
+export const exportJobs = (jobs) => {
+  const blob = new Blob([JSON.stringify(jobs, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `job-data-${todayISO()}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+
+  const exportedAt = new Date().toISOString();
+  localStorage.setItem(LAST_EXPORT_KEY, exportedAt);
+  return exportedAt;
+};
+
+// Human-friendly "today", "yesterday", "5 days ago".
+export const relativeDays = (days) => {
+  if (days === null) return 'never';
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+};
+
 // Format a 'YYYY-MM-DD' string as 'DD-MM-YY' without timezone shifts.
 export const formatDate = (value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');

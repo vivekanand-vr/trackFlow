@@ -6,6 +6,8 @@ export const TEMPLATES = {
     label: 'Backend (Java / Node.js)',
     defaultRole: 'Backend Engineer',
     subjectTag: 'Java & Node.js',
+    followUpPitch: (exp) =>
+      `As a quick reminder, I'm a backend engineer with ${exp} of experience in Java (Spring Boot) and Node.js, most recently building Kafka-based event-driven systems and multi-tenant access control.`,
     intro: (exp) =>
       `I'm a backend-focused software engineer with ${exp} of experience building production services in Java (Spring Boot) and Node.js, with hands-on work in Apache Kafka, Redis, Elasticsearch and SQL/NoSQL databases.`,
     highlights: [
@@ -20,6 +22,8 @@ export const TEMPLATES = {
     label: 'Frontend (React / Next.js)',
     defaultRole: 'Frontend Engineer',
     subjectTag: 'React & Next.js',
+    followUpPitch: (exp) =>
+      `As a quick reminder, I'm a frontend engineer with ${exp} of experience in React, Next.js and TypeScript, most recently building a large banking frontend with TanStack Query and Zustand.`,
     intro: (exp) =>
       `I'm a frontend-focused engineer with ${exp} of experience building production web apps in React, Next.js and TypeScript. My focus is scalable architecture, reusable component systems and performance.`,
     highlights: [
@@ -35,6 +39,8 @@ export const TEMPLATES = {
     label: 'Full Stack',
     defaultRole: 'Full Stack Engineer',
     subjectTag: 'Full Stack (React, Java, Node.js)',
+    followUpPitch: (exp) =>
+      `As a quick reminder, I'm a full stack engineer with ${exp} of experience across React/Next.js and Java/Node.js, most recently owning delivery of an AI coaching platform end to end.`,
     intro: (exp) =>
       `I'm a full stack engineer with ${exp} of experience shipping products end to end, from React and Next.js frontends to Java (Spring Boot) and Node.js services backed by Kafka, Redis and SQL/NoSQL databases.`,
     highlights: [
@@ -61,6 +67,22 @@ const noticeShort = (notice) => {
 };
 
 const firstName = (name) => (name || '').trim().split(/\s+/)[0] || '';
+
+const buildSignature = (profile, includeLinks) => [
+  'Best regards,',
+  profile.name,
+  profile.phone?.trim(),
+  includeLinks && profile.linkedin?.trim() ? `LinkedIn: ${profile.linkedin.trim()}` : '',
+  includeLinks && profile.github?.trim() ? `GitHub: ${profile.github.trim()}` : '',
+].filter(Boolean).join('\n');
+
+// '2026-12-04' -> '4 December 2026'
+const longDate = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  if (!match) return '';
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+};
 
 export const generateEmail = ({
   template = 'fullstack',
@@ -98,13 +120,7 @@ export const generateEmail = ({
     profile.portfolio?.trim() ? `You can see more of my work at ${profile.portfolio.trim()}.` : '',
   ].filter(Boolean).join(' ');
 
-  const signature = [
-    'Best regards,',
-    profile.name,
-    profile.phone?.trim(),
-    includeLinks && profile.linkedin?.trim() ? `LinkedIn: ${profile.linkedin.trim()}` : '',
-    includeLinks && profile.github?.trim() ? `GitHub: ${profile.github.trim()}` : '',
-  ].filter(Boolean).join('\n');
+  const signature = buildSignature(profile, includeLinks);
 
   const body = [
     `Hi ${greetingName || 'Hiring Team'},`,
@@ -115,6 +131,44 @@ export const generateEmail = ({
     "Would you be open to a short call this week to discuss the role? I'm happy to work around your schedule.",
     signature,
   ].filter(Boolean).join('\n\n');
+
+  return { subject, body };
+};
+
+// A short nudge for an application that has gone quiet.
+export const generateFollowUpEmail = ({
+  template = 'fullstack',
+  position,
+  company,
+  jobLink,
+  recruiterName,
+  appliedOn,
+  profile,
+  includeLinks = true,
+}) => {
+  const t = TEMPLATES[template] || TEMPLATES.fullstack;
+  const role = position?.trim() || t.defaultRole;
+  const org = company?.trim();
+  const exp = profile.experience?.trim() || '2+ years';
+  const greetingName = firstName(recruiterName);
+  const applied = longDate(appliedOn);
+
+  const subject = `Following up on my application for ${role}${org ? ` at ${org}` : ''}`;
+
+  const roleRef = `the ${role} role${org ? ` at ${org}` : ''}`;
+  const link = jobLink?.trim() ? ` (${jobLink.trim()})` : '';
+  const opening = applied
+    ? `I hope you're doing well. I applied for ${roleRef}${link} on ${applied} and wanted to check in on where things stand.`
+    : `I hope you're doing well. I recently applied for ${roleRef}${link} and wanted to check in on where things stand.`;
+
+  const body = [
+    `Hi ${greetingName || 'Hiring Team'},`,
+    opening,
+    `${t.followUpPitch(exp)} I'm still very interested in the role and confident I could contribute quickly.`,
+    [noticeSentence(profile.noticePeriod), "I'm happy to share anything else you need or to jump on a short call."].filter(Boolean).join(' '),
+    'Thank you for your time, and I look forward to hearing from you.',
+    buildSignature(profile, includeLinks),
+  ].join('\n\n');
 
   return { subject, body };
 };

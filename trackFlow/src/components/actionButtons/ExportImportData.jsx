@@ -1,22 +1,15 @@
 import { useRef, useState } from 'react';
 import Button from "../design/Button";
 import ConfirmModal from '../modals/ConfirmModal';
-import { parseImportedJobs, mergeJobs } from '../../utils/jobs';
+import { parseImportedJobs, mergeJobs, exportJobs, daysSince, relativeDays } from '../../utils/jobs';
 
-function ExportImportData({ jobs, setJobs }) {
+function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
 
   const exportData = () => {
-    const dataStr = JSON.stringify(jobs, null, 2);
-    const blob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `job-data-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    onExported(exportJobs(jobs));
   };
 
   const applyImport = (nextJobs, count) => {
@@ -67,6 +60,12 @@ function ExportImportData({ jobs, setJobs }) {
           accept=".json,application/json"
         />
       </div>
+
+      {jobs.length > 0 && (
+        <p className="text-sm text-white/80">
+          Last exported: {lastExportAt ? relativeDays(daysSince(lastExportAt)) : 'never'}
+        </p>
+      )}
 
       {message && (
         <p

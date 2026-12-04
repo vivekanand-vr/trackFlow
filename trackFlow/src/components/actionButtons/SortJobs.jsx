@@ -26,7 +26,7 @@ function SortJobs({ onSort }) {
         Sort By
       </Button>
       {showSort && (
-        <ul className="absolute -right-28 mt-2 w-52 bg-[#640d14] text-white border border-gray-300 rounded-md shadow-lg z-10">
+        <ul className="absolute left-0 mt-2 w-52 bg-[#640d14] text-white border border-gray-300 rounded-md shadow-lg z-10">
           {SORT_OPTIONS.map(({ value, label }) => (
             <li
               key={value}
