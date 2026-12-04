@@ -2,6 +2,9 @@
 
 **TrackFlow** is a job application tracker that runs entirely in your browser. Add the roles you've applied for, follow each one through its hiring stages, see which applications need a follow-up, and draft recruiter emails. There are no accounts and no server: your data stays on your device.
 
+<img width="1915" height="1030" alt="image" src="https://github.com/user-attachments/assets/4134e64d-c581-4072-8b4e-55b7497bedcc" />
+
+
 ## Features
 
 ### Tracking applications
