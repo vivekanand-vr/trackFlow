@@ -1,68 +1,131 @@
 # TrackFlow
 
-**TrackFlow** is a simple and efficient job application tracking system. It's a single-page application (SPA) with a clean, user-friendly UI, allowing users to add, track, and manage their job applications with ease.
+**TrackFlow** is a job application tracker that runs entirely in your browser. Add the roles you've applied for, follow each one through its hiring stages, see which applications need a follow-up, and draft recruiter emails. There are no accounts and no server: your data stays on your device.
 
 ## Features
 
-* **Personalized Dashboard**: Each user has their own dashboard to manage their job applications.
-* **Add Job Applications**: Users can input their job application details (e.g., position, company, status) and track their progress.
-* **Track Progress**: Keep track of the status of each application (e.g., applied, interviewed, rejected, etc.).
-* **Sort Applications**: Users can sort job applications by `date` or `C.T.C` (Both Ways) values.
-* **Display Type**: Display applications based on job status, by defaule displays all.
-* **CRUD Operations**: Perform full **Create, Read, Update, and Delete** (CRUD) operations on job applications.
-* **Local Storage**: All data is automatically stored in the browser's local storage, making it persistent between sessions.
-* **Export & Import Data**: Export all application data to a `.json` file and import it back if needed, even after clearing the browser's cache.
-* **Analysis Charts**: Track application insights with visual charts such as Job Status, CTC Distribution, and Location-based stats.
+### Tracking applications
+* **Add, edit and delete applications**: Record the company, position, CTC, location, status, date applied, job posting link, key skills, recruiter details and notes. You're asked to confirm before anything is deleted.
+* **Statuses**: Applied, Pending, Scheduled, Interviewing, Offered and Rejected. Each has its own colour, used everywhere in the app.
+* **Hiring stages**: Add up to six stages per application (aptitude test, online assessment, assignment, interview, managerial interview, HR round), each with a status and a date. A timeline shows your progress, for example "2/6 stages".
 
-## Analysis Charts
+### Table and Kanban board
+* **Table view**: Every application in one table, with status badges and a link to the job posting.
+* **Board view**: One column per status. Drag a card to another column to change its status.
+* The app remembers which view you used last.
 
-* Added an expandable section to display detailed charts for tracking job application data trends.
-* **Charts Added**:
-   * **Job Status Pie Chart**: Visual representation of the application status (e.g., Scheduled, Interviewing, Offered, Rejected).
-   * **CTC Distribution Bar Chart**: Shows the distribution of CTC for various job applications.
-* Users can easily toggle the visibility of charts.
+### Search, filters and sorting
+* **Search** by company, position, skill, location, recruiter or notes. Search sits in the same row as the filter buttons.
+* **Filter by status**, and **sort** by newest, oldest, or CTC (high to low or low to high). Sorting only changes the display; your saved data keeps its order.
+* **No results**: The board keeps its columns and shows them empty. The table keeps its headers and shows a "No matching applications" message with a link to clear the search and filters.
+
+### Follow-up reminders
+* An application is flagged **Follow up · Nd** when it's waiting on the company (Applied, Pending, Scheduled, Interviewing or no status) and nothing has happened for 7+ days. "Something happening" means you applied, a hiring stage took place, you edited the application, or you marked it as followed up.
+* A hiring stage with a future date counts as activity, so an application with an interview next week isn't flagged.
+* The **Follow-ups** button shows only the flagged applications. The summary strip shows how many are due.
+
+### Email drafter
+Write recruiter emails you can copy and send yourself. Open it from the header for a blank draft, or from the ✉ icon on any application to pre-fill the company, position, job link and recruiter.
+
+* **Two kinds of email**:
+  * **Application**: a cold email to a recruiter or hiring manager.
+  * **Follow-up**: a short check-in that mentions when you applied. It opens by default for applications that are due a follow-up.
+* **Three role focuses**: Backend (Java / Node.js), Frontend (React / Next.js) and Full Stack. Each one highlights different experience. When opened from an application, the drafter picks a focus based on the position and key skills.
+* **Inputs**: position, company, job link, recruiter name and email, notice period, experience, portfolio, and optional signature details (name, phone, LinkedIn, GitHub).
+* **Edit before sending**: The subject and body can be edited by hand. **Reset** brings back the generated text.
+* **Sending**: Copy the subject, body or whole email, or open a pre-filled draft in **Gmail** or your **mail app**.
+* **Mark as followed up**: Resets an application's follow-up reminder.
+* Your signature details are saved in this browser only, never in the code.
+
+> The email templates are written around the repository owner's own experience. To use your own, edit [`emailTemplates.js`](trackFlow/src/utils/emailTemplates.js) for the wording and highlights, and [`emailProfile.js`](trackFlow/src/utils/emailProfile.js) for the default name and links.
+
+### Insights
+* **Summary strip**: Total applications, active applications, interviews, offers and follow-ups due.
+* **Insights charts**: A donut chart of applications by status and a bar chart of CTC ranges in LPA. The charts load only when you open them, to keep the app fast.
+
+### Your data
+* **Saved automatically** in the browser's local storage.
+* **Export** everything to a dated `.json` file. **Import** a file back in and choose to **Merge** (keep current applications and update any with the same ID) or **Replace** them all. Invalid files show an error message and change nothing.
+* **Backup reminder**: If you haven't exported in 7+ days, the app reminds you when it opens. The footer always shows when you last exported.
+* **Older data still works**: Exports from earlier versions are converted automatically. Recruiter details stored as one combined field are split into name and contact, and the retired **Paused** status becomes **Pending**.
+
+### Design
+* A clean black-and-white interface, with colour used only for status, follow-ups and alerts.
+* **Works on phones**: Applications show as cards, popups open as sheets from the bottom of the screen, the board scrolls sideways one column at a time, and the toolbar fits on a small screen.
+* Built from a small set of shared components (button, popup, dropdown, select, toggle, status badge, form field) in [`src/components/design`](trackFlow/src/components/design), so every screen looks the same.
+
+## Tech stack
+
+* [React 18](https://react.dev/) with [Vite](https://vitejs.dev/)
+* [Tailwind CSS](https://tailwindcss.com/) with the Inter font
+* [Recharts](https://recharts.org/) for charts and [React Icons](https://react-icons.github.io/react-icons/) for icons
+* The browser's local storage for saving data (no backend)
+
+## Project structure
+
+```
+trackFlow/src
+├── Dashboard.jsx             # Main page: header, summary, toolbar, views, popups
+├── components
+│   ├── design/               # Shared components (Button, Modal, Dropdown, Select, …)
+│   ├── modals/               # Email drafter, confirm, notes and backup-reminder popups
+│   ├── actionButtons/        # Import / export footer
+│   ├── JobList.jsx           # Table view (cards on small screens)
+│   ├── JobBoard.jsx          # Kanban board view
+│   ├── JobCard.jsx           # Application card, follow-up badge, row actions
+│   ├── JobForm.jsx           # Add / edit application form
+│   ├── HiringStages.jsx      # Stage editor and timeline
+│   └── Charts.jsx            # Insights charts (loaded on demand)
+└── utils
+    ├── jobs.js               # Statuses, data conversion, import checks, follow-up rules, export
+    ├── emailTemplates.js     # Application and follow-up email templates
+    ├── emailProfile.js       # Default signature details for the drafter
+    └── Functions.js          # Sorting helpers
+```
 
 ## Installation
 
-To run **TrackFlow** locally on your machine, follow these steps:
+To run **TrackFlow** locally:
 
-1. Clone the repository:
+1. Clone the repository. The app lives in the inner `trackFlow` folder:
 
 ```
 git clone https://github.com/vivekanand-vr/trackFlow.git
-cd trackFlow
+cd trackFlow/trackFlow
 ```
 
-2. Install the required dependencies:
+2. Install the dependencies:
 
 ```
 npm install
 ```
 
-4. Start the development server:
+3. Start the development server:
 
 ```
 npm run dev
 ```
 
-5. Open your browser and navigate to:
+4. Open your browser at:
 
 ```
 http://localhost:5173
 ```
+
+Other scripts: `npm run build` creates a production build, `npm run preview` serves that build, and `npm run lint` runs ESLint.
 
 ## Contribution Guidelines
 
 Contributions are welcome! If you'd like to contribute to **TrackFlow**, follow these steps:
 
 1. Fork the repository.
-2. Create a new branch for your feature/bugfix:
+2. Create a new branch for your feature or bug fix:
 
 ```
 git checkout -b feature/your-feature-name
 ```
 
-3. Make your changes and commit them with a descriptive message.
+3. Make your changes, run `npm run lint`, and commit them with a descriptive message.
 4. Push to your forked repository:
 
 ```
