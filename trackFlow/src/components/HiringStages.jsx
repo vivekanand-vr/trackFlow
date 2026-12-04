@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { IoCloseCircleOutline } from "react-icons/io5";
 import { BiMath, BiTask } from "react-icons/bi";
 import { BsCheckCircleFill, BsXCircleFill, BsClockFill } from "react-icons/bs";
-import { FaCode, FaUserTie, FaLaptopCode, FaUsers } from "react-icons/fa";
-import { MdOutlineTimeline, MdDragIndicator, MdManageAccounts } from "react-icons/md";
+import { FaUserTie, FaLaptopCode, FaUsers } from "react-icons/fa";
+import { MdOutlineTimeline, MdManageAccounts } from "react-icons/md";
 import { RiAddLine, RiDeleteBin6Line } from "react-icons/ri";
+import { formatDate } from '../utils/jobs';
 
 // Stage type options and their corresponding icons
 const STAGE_TYPES = {
-  'aptitude': { label: 'Aptitude Test', icon:BiMath },
+  'aptitude': { label: 'Aptitude Test', icon: BiMath },
   'online_assessment': { label: 'Online Assessment', icon: FaLaptopCode },
   'assignment': { label: 'Practical Assignment', icon: BiTask },
   'interview': { label: 'Interview', icon: FaUserTie },
@@ -16,76 +17,78 @@ const STAGE_TYPES = {
   'hr_round': { label: 'HR Interview', icon: FaUsers }
 };
 
+const STATUS_COLORS = {
+  completed: 'text-green-500',
+  failed: 'text-red-500',
+  pending: 'text-yellow-500',
+  scheduled: 'text-blue-500',
+};
+
 const StageIcon = ({ type, status }) => {
-  const stageInfo = STAGE_TYPES[type] || STAGE_TYPES['interview'];
-  const Icon = stageInfo.icon;
-
-  const getStatusColor = () => {
-    switch (status) {
-      case 'completed': return 'text-green-500';
-      case 'failed': return 'text-red-500';
-      case 'pending': return 'text-yellow-500';
-      case 'scheduled': return 'text-blue-500';
-      default: return 'text-gray-400';
-    }
-  };
-
+  const Icon = (STAGE_TYPES[type] || STAGE_TYPES.interview).icon;
   return (
-    <div className={`${getStatusColor()}`}>
-      <Icon className="w-6 h-6" />
+    <div className={`flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 ${STATUS_COLORS[status] || 'text-gray-400'}`}>
+      <Icon className="w-5 h-5" />
     </div>
   );
 };
 
 const StageStatus = ({ status }) => {
-  const getStatusIcon = () => {
-    switch (status) {
-      case 'completed': return <BsCheckCircleFill className="w-5 h-5 text-green-500" />;
-      case 'failed': return <BsXCircleFill className="w-5 h-5 text-red-500" />;
-      case 'pending': return <BsClockFill className="w-5 h-5 text-yellow-500" />;
-      case 'scheduled': return <BsClockFill className="w-5 h-5 text-blue-500" />;
-      default: return null;
-    }
-  };
-  return getStatusIcon();
+  switch (status) {
+    case 'completed': return <BsCheckCircleFill className="w-5 h-5 text-green-500" title="Completed" />;
+    case 'failed': return <BsXCircleFill className="w-5 h-5 text-red-500" title="Failed" />;
+    case 'pending': return <BsClockFill className="w-5 h-5 text-yellow-500" title="Pending" />;
+    case 'scheduled': return <BsClockFill className="w-5 h-5 text-blue-500" title="Scheduled" />;
+    default: return null;
+  }
 };
 
 const HiringStagesModal = ({ stages, onClose }) => (
-  <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50">
-    <div className="relative p-6 border w-[32rem] shadow-lg rounded-md bg-white">
-      <button 
-        className="absolute top-3 right-3 text-2xl text-gray-500 hover:text-gray-700" 
+  <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 px-4" onMouseDown={onClose}>
+    <div
+      className="relative p-6 border w-full max-w-lg shadow-lg rounded-md bg-white"
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="absolute top-3 right-3 text-2xl text-gray-500 hover:text-gray-700"
         onClick={onClose}
+        aria-label="Close"
       >
         <IoCloseCircleOutline />
       </button>
-      
-      <div className="mt-3">
-        <h3 className="text-xl font-medium text-gray-900 mb-6">Hiring Stages Progress</h3>
-        <div className="space-y-6">
+
+      <h3 className="text-xl font-medium text-gray-900 mt-3 mb-6">Hiring Stages Progress</h3>
+
+      {stages.length === 0 ? (
+        <p className="text-sm text-gray-500">No hiring stages added yet.</p>
+      ) : (
+        <ol>
           {stages.map((stage, index) => (
-            <div key={index} className="flex items-center space-x-4">
-              <StageIcon type={stage.type} status={stage.status} />
-              <div className="flex-1">
-                <h4 className="text-lg font-medium text-gray-900">
-                  Stage {index + 1}: {STAGE_TYPES[stage.type]?.label}
-                </h4>
-                <p className="text-sm text-gray-500">{stage.date}</p>
+            <li key={index} className="flex gap-4">
+              {/* Icon column with a connector that stretches to the next stage */}
+              <div className="flex flex-col items-center">
+                <StageIcon type={stage.type} status={stage.status} />
+                {index < stages.length - 1 && <div className="w-0.5 flex-1 min-h-[1.5rem] bg-gray-200 my-1" />}
               </div>
-              <StageStatus status={stage.status} />
-              {index < stages.length - 1 && (
-                <div className="absolute left-[2.15rem] h-12 w-0.5 bg-gray-200" 
-                     style={{ top: `${index * 96 + 88}px` }} />
-              )}
-            </div>
+              <div className="flex-1 flex items-start justify-between gap-4 pb-6">
+                <div>
+                  <h4 className="text-lg font-medium text-gray-900">
+                    Stage {index + 1}: {STAGE_TYPES[stage.type]?.label || 'Stage'}
+                  </h4>
+                  <p className="text-sm text-gray-500">{formatDate(stage.date)}</p>
+                </div>
+                <div className="pt-1.5"><StageStatus status={stage.status} /></div>
+              </div>
+            </li>
           ))}
-        </div>
-      </div>
+        </ol>
+      )}
     </div>
   </div>
 );
 
-const HiringStageForm = ({ stages, onChange, onAddStage, onRemoveStage }) => {
+const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemoveStage }) => {
   const handleStageChange = (index, field, value) => {
     const updatedStages = [...stages];
     updatedStages[index] = { ...updatedStages[index], [field]: value };
@@ -96,7 +99,7 @@ const HiringStageForm = ({ stages, onChange, onAddStage, onRemoveStage }) => {
     <div className="space-y-4 mb-4">
       {stages.map((stage, index) => (
         <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg bg-slate-200">
-          
+
           <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
@@ -141,16 +144,19 @@ const HiringStageForm = ({ stages, onChange, onAddStage, onRemoveStage }) => {
           </div>
 
           <button
+            type="button"
             onClick={() => onRemoveStage(index)}
             className="mt-8 text-red-500 hover:text-red-700"
+            aria-label={`Remove stage ${index + 1}`}
           >
             <RiDeleteBin6Line className="w-5 h-5" />
           </button>
         </div>
       ))}
 
-      {stages.length < 6 && (
+      {stages.length < maxStages && (
         <button
+          type="button"
           onClick={onAddStage}
           className="flex items-center space-x-2 ml-2 rounded-lg border border-black p-2 text-blue-700"
         >
@@ -165,16 +171,10 @@ const HiringStageForm = ({ stages, onChange, onAddStage, onRemoveStage }) => {
 const HiringStagesCell = ({ stages }) => {
   const [showModal, setShowModal] = useState(false);
 
-  const getOverallStatus = () => {
-    if (stages.some(stage => stage.status === 'failed')) return 'failed';
-    if (stages.every(stage => stage.status === 'completed')) return 'completed';
-    if (stages.some(stage => stage.status === 'scheduled')) return 'scheduled';
-    return 'pending';
-  };
-
   return (
     <>
       <button
+        type="button"
         onClick={() => setShowModal(true)}
         className="flex items-center space-x-2 p-1"
       >
@@ -183,7 +183,7 @@ const HiringStagesCell = ({ stages }) => {
           {stages.length} {stages.length === 1 ? 'Stage' : 'Stages'}
         </span>
       </button>
-      
+
       {showModal && (
         <HiringStagesModal
           stages={stages}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IoClose } from 'react-icons/io5';
 import { FiCopy, FiCheck, FiMail, FiRotateCcw, FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { SiGmail } from 'react-icons/si';
@@ -16,14 +16,6 @@ const Field = ({ label, children, hint }) => (
   </label>
 );
 
-// Recruiter contact is stored as "Name contact" by JobForm. Split it back out.
-const parseRecruiter = (recruiterContact = '') => {
-  const parts = recruiterContact.trim().split(/\s+/).filter(Boolean);
-  const email = parts.find((p) => p.includes('@')) || '';
-  const name = parts.filter((p) => p !== email && !/^\+?\d[\d-]{5,}$/.test(p)).join(' ');
-  return { name, email };
-};
-
 const copyText = async (text) => {
   try {
     await navigator.clipboard.writeText(text);
@@ -38,15 +30,15 @@ const copyText = async (text) => {
 };
 
 const EmailDrafterModal = ({ job, onClose }) => {
-  const recruiter = parseRecruiter(job?.recruiterContact);
+  const recruiterContact = job?.recruiterContact || '';
 
   const [template, setTemplate] = useState(() => suggestTemplate(job));
   const [details, setDetails] = useState({
     position: job?.position || '',
     company: job?.company || '',
     jobLink: job?.jobLink || '',
-    recruiterName: recruiter.name,
-    recruiterEmail: recruiter.email,
+    recruiterName: job?.recruiterName || '',
+    recruiterEmail: recruiterContact.includes('@') ? recruiterContact : '',
   });
   const [profile, setProfile] = useState(loadProfile);
   const [showProfile, setShowProfile] = useState(false);

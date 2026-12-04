@@ -1,8 +1,19 @@
-import React, { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Button from "../design/Button";
+import useClickOutside from '../../utils/useClickOutside';
+
+const SORT_OPTIONS = [
+  { value: 'Most Recent', label: 'Most Recent' },
+  { value: 'Least Recent', label: 'Least Recent' },
+  { value: 'CTC Highest First', label: 'CTC - High to Low' },
+  { value: 'CTC Lowest First', label: 'CTC - Low to High' },
+];
 
 function SortJobs({ onSort }) {
   const [showSort, setShowSort] = useState(false);
+  const ref = useRef(null);
+  const close = useCallback(() => setShowSort(false), []);
+  useClickOutside(ref, close, showSort);
 
   const handleSort = (type) => {
     onSort(type);
@@ -10,16 +21,21 @@ function SortJobs({ onSort }) {
   };
 
   return (
-    <div className="relative">
-      <Button onClick={() => setShowSort(!showSort)}>
+    <div className="relative" ref={ref}>
+      <Button onClick={() => setShowSort(!showSort)} aria-expanded={showSort}>
         Sort By
       </Button>
       {showSort && (
         <ul className="absolute -right-28 mt-2 w-52 bg-[#640d14] text-white border border-gray-300 rounded-md shadow-lg z-10">
-          <li onClick={() => handleSort('Most Recent')} className="px-4 py-2 hover:bg-gray-200 hover:text-black cursor-pointer">Most Recent</li>
-          <li onClick={() => handleSort('Least Recent')} className="px-4 py-2 hover:bg-gray-200 hover:text-black cursor-pointer">Least Recent</li>
-          <li onClick={() => handleSort('CTC Highest First')} className="px-4 py-2 hover:bg-gray-200 hover:text-black cursor-pointer">CTC - High to Low</li>
-          <li onClick={() => handleSort('CTC Lowest First')} className="px-4 py-2 hover:bg-gray-200 hover:text-black cursor-pointer">CTC - Low to High</li>
+          {SORT_OPTIONS.map(({ value, label }) => (
+            <li
+              key={value}
+              onClick={() => handleSort(value)}
+              className="px-4 py-2 hover:bg-gray-200 hover:text-black cursor-pointer"
+            >
+              {label}
+            </li>
+          ))}
         </ul>
       )}
     </div>

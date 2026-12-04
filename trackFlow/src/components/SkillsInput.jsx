@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 function SkillsInput({ skills, onSkillsChange }) {
   const [inputValue, setInputValue] = useState('');
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && inputValue.trim()) {
-      e.preventDefault();
+    if (e.key !== 'Enter') return;
+    // Never let Enter submit the surrounding job form.
+    e.preventDefault();
+    if (inputValue.trim()) {
       const newSkill = inputValue.trim();
       if (!skills.includes(newSkill)) {
         onSkillsChange([...skills, newSkill]);
@@ -36,6 +38,8 @@ function SkillsInput({ skills, onSkillsChange }) {
           >
             {skill}
             <button
+              type="button"
+              aria-label={`Remove ${skill}`}
               className="ml-2 text-blue-500 hover:text-blue-700"
               onClick={() => handleRemoveSkill(skill)}
             >
