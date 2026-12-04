@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { HiringStagesCell } from './HiringStages';
 import { FaRegStickyNote } from "react-icons/fa";
-import { FiEdit } from "react-icons/fi";
+import { FiEdit, FiMail } from "react-icons/fi";
 import { RiDeleteBin6Line, RiAddLargeLine } from "react-icons/ri";
 import { LuFolderSearch } from "react-icons/lu";
 import NotesModal from './modals/NotesModal';
 import Button from './design/Button';
 
-const JobList = ({ jobs, onDelete, onUpdate }) => {
+const JobList = ({ jobs, onDelete, onUpdate, onDraftEmail }) => {
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [selectedNotes, setSelectedNotes] = useState('');
 
@@ -104,8 +104,9 @@ const JobList = ({ jobs, onDelete, onUpdate }) => {
               <td className="p-2.5">{job.location}</td>
               <td className="p-2.5">{job.recruiterContact}</td>
               <td className="p-2.5">
-                <button onClick={() => onUpdate(job)} className="text-blue-600"> <FiEdit /> </button>
-                <button onClick={() => onDelete(job.id)} className="ml-4 text-red-600"> <RiDeleteBin6Line /> </button>
+                <button onClick={() => onDraftEmail(job)} className="text-gray-800" title="Draft email"> <FiMail /> </button>
+                <button onClick={() => onUpdate(job)} className="ml-4 text-blue-600" title="Edit"> <FiEdit /> </button>
+                <button onClick={() => onDelete(job.id)} className="ml-4 text-red-600" title="Delete"> <RiDeleteBin6Line /> </button>
               </td>
             </tr>
           ))}

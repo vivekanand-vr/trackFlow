@@ -13,6 +13,7 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
     status: '',
     date: '',
     location: '',
+    jobLink: '',
     notes: '',
     recruiterContact: '',
     hiringStages: [
@@ -155,6 +156,15 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
               maxLength={50}
               onChange={handleChange}
               className="p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+
+            <input
+              type="url"
+              name="jobLink"
+              placeholder="Job Posting Link (optional)"
+              value={jobData.jobLink || ''}
+              onChange={handleChange}
+              className="col-span-2 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
 
             {/* Hiring Stages Section */}

@@ -7,6 +7,7 @@ import SortJobs from "./components/actionButtons/SortJobs";
 import DisplayType from './components/actionButtons/DisplayType';
 import ExportImportData from './components/actionButtons/ExportImportData';
 import NotificationModal from './components/modals/NotificationModal';
+import EmailDrafterModal from './components/modals/EmailDrafterModal';
 import { sortJobsByCtcAsc, sortJobsByCtcDes, sortJobsByDateAsc, sortJobsByDateDes } from './utils/Functions';
 
 const HeroSection = () => {
@@ -35,6 +36,8 @@ function Dashboard() {
   const [showModal, setShowModal] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [displayType, setDisplayType] = useState('All');
+  // undefined = closed, null = blank draft, job object = draft prefilled from that job
+  const [emailJob, setEmailJob] = useState(undefined);
 
   useEffect(() => {
     // Show the popup every time the page is loaded
@@ -112,6 +115,9 @@ function Dashboard() {
         <Button disabled={jobs.length === 0} onClick={() => setShowStats(true)}>
           Show Stats
         </Button>
+        <Button onClick={() => setEmailJob(null)}>
+          Draft Email
+        </Button>
       </div>
 
       {showModal && (
@@ -126,7 +132,11 @@ function Dashboard() {
         <Charts data={jobs} onClose={closeStats} />
       )}
 
-      <JobList jobs={filterJobs(jobs)} onDelete={deleteJob} onUpdate={handleUpdateClick} />
+      {emailJob !== undefined && (
+        <EmailDrafterModal job={emailJob} onClose={() => setEmailJob(undefined)} />
+      )}
+
+      <JobList jobs={filterJobs(jobs)} onDelete={deleteJob} onUpdate={handleUpdateClick} onDraftEmail={setEmailJob} />
       <ExportImportData jobs={jobs} setJobs={setJobs} />
     </div>
   );
