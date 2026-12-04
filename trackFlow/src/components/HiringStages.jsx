@@ -1,91 +1,61 @@
 import { useState } from 'react';
-import { IoCloseCircleOutline } from "react-icons/io5";
 import { BiMath, BiTask } from "react-icons/bi";
-import { BsCheckCircleFill, BsXCircleFill, BsClockFill } from "react-icons/bs";
 import { FaUserTie, FaLaptopCode, FaUsers } from "react-icons/fa";
-import { MdOutlineTimeline, MdManageAccounts } from "react-icons/md";
-import { RiAddLine, RiDeleteBin6Line } from "react-icons/ri";
+import { MdManageAccounts } from "react-icons/md";
+import { FiPlus, FiTrash2, FiGitCommit } from "react-icons/fi";
+import Modal from './design/Modal';
+import Button from './design/Button';
+import Select from './design/Select';
+import { inputClass } from './design/styles';
 import { formatDate } from '../utils/jobs';
 
-// Stage type options and their corresponding icons
 const STAGE_TYPES = {
-  'aptitude': { label: 'Aptitude Test', icon: BiMath },
-  'online_assessment': { label: 'Online Assessment', icon: FaLaptopCode },
-  'assignment': { label: 'Practical Assignment', icon: BiTask },
-  'interview': { label: 'Interview', icon: FaUserTie },
-  'managerial_interview': { label: 'Managerial Interview', icon: MdManageAccounts },
-  'hr_round': { label: 'HR Interview', icon: FaUsers }
+  aptitude: { label: 'Aptitude Test', icon: BiMath },
+  online_assessment: { label: 'Online Assessment', icon: FaLaptopCode },
+  assignment: { label: 'Practical Assignment', icon: BiTask },
+  interview: { label: 'Interview', icon: FaUserTie },
+  managerial_interview: { label: 'Managerial Interview', icon: MdManageAccounts },
+  hr_round: { label: 'HR Interview', icon: FaUsers },
 };
 
-const STATUS_COLORS = {
-  completed: 'text-green-500',
-  failed: 'text-red-500',
-  pending: 'text-yellow-500',
-  scheduled: 'text-blue-500',
-};
-
-const StageIcon = ({ type, status }) => {
-  const Icon = (STAGE_TYPES[type] || STAGE_TYPES.interview).icon;
-  return (
-    <div className={`flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 ${STATUS_COLORS[status] || 'text-gray-400'}`}>
-      <Icon className="w-5 h-5" />
-    </div>
-  );
-};
-
-const StageStatus = ({ status }) => {
-  switch (status) {
-    case 'completed': return <BsCheckCircleFill className="w-5 h-5 text-green-500" title="Completed" />;
-    case 'failed': return <BsXCircleFill className="w-5 h-5 text-red-500" title="Failed" />;
-    case 'pending': return <BsClockFill className="w-5 h-5 text-yellow-500" title="Pending" />;
-    case 'scheduled': return <BsClockFill className="w-5 h-5 text-blue-500" title="Scheduled" />;
-    default: return null;
-  }
+const STAGE_STATUSES = {
+  pending: { label: 'Pending', icon: 'bg-zinc-100 text-zinc-500 ring-zinc-200', pill: 'bg-zinc-100 text-zinc-700' },
+  scheduled: { label: 'Scheduled', icon: 'bg-violet-50 text-violet-600 ring-violet-200', pill: 'bg-violet-50 text-violet-700' },
+  completed: { label: 'Completed', icon: 'bg-emerald-50 text-emerald-600 ring-emerald-200', pill: 'bg-emerald-50 text-emerald-700' },
+  failed: { label: 'Failed', icon: 'bg-rose-50 text-rose-600 ring-rose-200', pill: 'bg-rose-50 text-rose-700' },
 };
 
 const HiringStagesModal = ({ stages, onClose }) => (
-  <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 px-4" onMouseDown={onClose}>
-    <div
-      className="relative p-6 border w-full max-w-lg shadow-lg rounded-md bg-white"
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      <button
-        type="button"
-        className="absolute top-3 right-3 text-2xl text-gray-500 hover:text-gray-700"
-        onClick={onClose}
-        aria-label="Close"
-      >
-        <IoCloseCircleOutline />
-      </button>
-
-      <h3 className="text-xl font-medium text-gray-900 mt-3 mb-6">Hiring Stages Progress</h3>
-
-      {stages.length === 0 ? (
-        <p className="text-sm text-gray-500">No hiring stages added yet.</p>
-      ) : (
-        <ol>
-          {stages.map((stage, index) => (
-            <li key={index} className="flex gap-4">
+  <Modal title="Hiring stages" description={`${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}`} size="sm" onClose={onClose}>
+    {stages.length === 0 ? (
+      <p className="py-6 text-center text-sm text-zinc-500">No hiring stages added yet.</p>
+    ) : (
+      <ol>
+        {stages.map((stage, index) => {
+          const Icon = (STAGE_TYPES[stage.type] || STAGE_TYPES.interview).icon;
+          const status = STAGE_STATUSES[stage.status] || STAGE_STATUSES.pending;
+          return (
+            <li key={index} className="flex gap-3">
               {/* Icon column with a connector that stretches to the next stage */}
               <div className="flex flex-col items-center">
-                <StageIcon type={stage.type} status={stage.status} />
-                {index < stages.length - 1 && <div className="w-0.5 flex-1 min-h-[1.5rem] bg-gray-200 my-1" />}
-              </div>
-              <div className="flex-1 flex items-start justify-between gap-4 pb-6">
-                <div>
-                  <h4 className="text-lg font-medium text-gray-900">
-                    Stage {index + 1}: {STAGE_TYPES[stage.type]?.label || 'Stage'}
-                  </h4>
-                  <p className="text-sm text-gray-500">{formatDate(stage.date)}</p>
+                <div className={`flex h-9 w-9 items-center justify-center rounded-full ring-1 ${status.icon}`}>
+                  <Icon className="h-4 w-4" />
                 </div>
-                <div className="pt-1.5"><StageStatus status={stage.status} /></div>
+                {index < stages.length - 1 && <div className="my-1 min-h-[1.25rem] w-px flex-1 bg-zinc-200" />}
+              </div>
+              <div className="flex flex-1 items-start justify-between gap-3 pb-5">
+                <div>
+                  <p className="text-sm font-medium text-zinc-900">{STAGE_TYPES[stage.type]?.label || 'Stage'}</p>
+                  <p className="text-xs text-zinc-500">Stage {index + 1} · {formatDate(stage.date)}</p>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.pill}`}>{status.label}</span>
               </div>
             </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  </div>
+          );
+        })}
+      </ol>
+    )}
+  </Modal>
 );
 
 const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemoveStage }) => {
@@ -96,100 +66,71 @@ const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemove
   };
 
   return (
-    <div className="space-y-4 mb-4">
+    <div className="space-y-2">
       {stages.map((stage, index) => (
-        <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg bg-slate-200">
-
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
-                Stage {index + 1} Type
-              </label>
-              <select
-                value={stage.type}
-                onChange={(e) => handleStageChange(index, 'type', e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select Type</option>
-                {Object.entries(STAGE_TYPES).map(([value, { label }]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">Status</label>
-              <select
-                value={stage.status}
-                onChange={(e) => handleStageChange(index, 'status', e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select Status</option>
-                <option value="pending">Pending</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="completed">Completed</option>
-                <option value="failed">Failed</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">Date</label>
-              <input
-                type="date"
-                value={stage.date}
-                onChange={(e) => handleStageChange(index, 'date', e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+        <div key={index} className="flex items-start gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+          <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
+            <Select
+              value={stage.type}
+              onChange={(e) => handleStageChange(index, 'type', e.target.value)}
+              aria-label={`Stage ${index + 1} type`}
+            >
+              <option value="">Stage type</option>
+              {Object.entries(STAGE_TYPES).map(([value, { label }]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </Select>
+            <Select
+              value={stage.status}
+              onChange={(e) => handleStageChange(index, 'status', e.target.value)}
+              aria-label={`Stage ${index + 1} status`}
+            >
+              <option value="">Status</option>
+              {Object.entries(STAGE_STATUSES).map(([value, { label }]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </Select>
+            <input
+              type="date"
+              value={stage.date}
+              onChange={(e) => handleStageChange(index, 'date', e.target.value)}
+              className={inputClass}
+              aria-label={`Stage ${index + 1} date`}
+            />
           </div>
-
-          <button
-            type="button"
-            onClick={() => onRemoveStage(index)}
-            className="mt-8 text-red-500 hover:text-red-700"
-            aria-label={`Remove stage ${index + 1}`}
-          >
-            <RiDeleteBin6Line className="w-5 h-5" />
-          </button>
+          <Button variant="ghost" size="icon" onClick={() => onRemoveStage(index)} aria-label={`Remove stage ${index + 1}`} className="mt-0.5 hover:text-red-600">
+            <FiTrash2 className="h-4 w-4" />
+          </Button>
         </div>
       ))}
 
       {stages.length < maxStages && (
-        <button
-          type="button"
-          onClick={onAddStage}
-          className="flex items-center space-x-2 ml-2 rounded-lg border border-black p-2 text-blue-700"
-        >
-          <RiAddLine className="w-5 h-5" />
-          <span>Add Stage</span>
-        </button>
+        <Button size="sm" onClick={onAddStage}>
+          <FiPlus className="h-4 w-4" /> Add stage
+        </Button>
       )}
     </div>
   );
 };
 
-const HiringStagesCell = ({ stages }) => {
+// compact drops the word "stages" for narrow spots like board cards.
+const HiringStagesCell = ({ stages, compact = false }) => {
   const [showModal, setShowModal] = useState(false);
+  const done = stages.filter(stage => stage.status === 'completed').length;
 
   return (
     <>
       <button
         type="button"
         onClick={() => setShowModal(true)}
-        className="flex items-center space-x-2 p-1"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-1 text-sm tabular-nums text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        title={`${done} of ${stages.length} hiring stages completed`}
+        aria-label="View hiring stages"
       >
-        <MdOutlineTimeline className="w-5 h-5 text-blue-500" />
-        <span className="text-sm text-gray-600">
-          {stages.length} {stages.length === 1 ? 'Stage' : 'Stages'}
-        </span>
+        <FiGitCommit className="h-4 w-4 shrink-0" />
+        {stages.length === 0 ? (compact ? '0' : 'No stages') : `${done}/${stages.length}${compact ? '' : ' stages'}`}
       </button>
-
-      {showModal && (
-        <HiringStagesModal
-          stages={stages}
-          onClose={() => setShowModal(false)}
-        />
-      )}
+      {showModal && <HiringStagesModal stages={stages} onClose={() => setShowModal(false)} />}
     </>
   );
 };

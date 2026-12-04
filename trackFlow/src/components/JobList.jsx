@@ -1,119 +1,112 @@
 import { useState } from 'react';
+import { FiSearch } from 'react-icons/fi';
 import { HiringStagesCell } from './HiringStages';
-import { FaRegStickyNote } from "react-icons/fa";
-import { RiAddLargeLine } from "react-icons/ri";
 import NotesModal from './modals/NotesModal';
-import JobCard, { FollowUpBadge, JobActions, JobLink } from './JobCard';
+import JobCard, { FollowUpBadge, JobActions, JobLink, SkillChips } from './JobCard';
+import StatusBadge from './design/StatusBadge';
+import EmptyState from './EmptyState';
 import { formatDate } from '../utils/jobs';
 
-const STATUS_STYLES = {
-  Interviewing: 'bg-yellow-100',
-  Offered: 'bg-green-200',
-  Rejected: 'bg-red-100',
-  Scheduled: 'bg-blue-100',
-};
-
 const RecruiterCell = ({ name, contact }) => {
-  const isEmail = contact.includes('@');
+  if (!name && !contact) return <span className="text-zinc-300">—</span>;
   return (
     <div className="flex flex-col">
-      {name && <span>{name}</span>}
+      {name && <span className="text-zinc-900">{name}</span>}
       {contact && (
-        isEmail
-          ? <a href={`mailto:${contact}`} className="text-sm text-blue-600 hover:underline break-all">{contact}</a>
-          : <span className="text-sm text-gray-600">{contact}</span>
+        contact.includes('@')
+          ? <a href={`mailto:${contact}`} className="break-all text-xs text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline">{contact}</a>
+          : <span className="text-xs text-zinc-500">{contact}</span>
       )}
     </div>
   );
 };
 
-const JobList = ({ jobs, onDelete, onUpdate, onDraftEmail }) => {
-  const [selectedNotes, setSelectedNotes] = useState(null);
-  const actions = { onDraftEmail, onUpdate, onDelete };
+const COLUMNS = ['Company', 'Status', 'CTC', 'Applied', 'Location', 'Stages', 'Skills', 'Recruiter', ''];
+
+// Table on large screens, cards below. When filters match nothing, the table keeps its
+// header and shows the message in place of rows.
+const JobList = ({ jobs, noResults, ...actions }) => {
+  const [notesJob, setNotesJob] = useState(null);
+  const rowActions = { ...actions, onViewNotes: setNotesJob };
 
   return (
     <>
-      {/* Phones and small tablets: stacked cards */}
-      <div className="md:hidden flex flex-col gap-3">
-        {jobs.map(job => <JobCard key={job.id} job={job} {...actions} />)}
+      {/* Phones and tablets: cards */}
+      <div className="lg:hidden">
+        {jobs.length === 0 ? (
+          <div className="rounded-xl border border-zinc-200 bg-white">{noResults}</div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {jobs.map(job => <JobCard key={job.id} job={job} {...rowActions} />)}
+          </div>
+        )}
       </div>
 
-      {/* Larger screens: full table */}
-      <div className="hidden md:block overflow-x-auto rounded-md">
-        <table className="min-w-full">
-          <thead className='font-poppins'>
-            <tr className="bg-black text-white text-left">
-            <th className="p-2">COMPANY</th>
-            <th className="p-2">POSITION</th>
-            <th className="p-2">CTC</th>
-            <th className="p-2">HIRING STAGES</th>
-            <th className="p-2">NOTE</th>
-            <th className="p-2">KEY SKILLS</th>
-            <th className="p-2">STATUS</th>
-            <th className="p-2">DATE</th>
-            <th className="p-2">LOCATION</th>
-            <th className="p-2">RECRUITER CONTACT</th>
-            <th className="p-2">ACTION</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((job) => (
-              <tr key={job.id} className="bg-white hover:bg-blue-100 transition-colors duration-200">
-                <td className="p-2.5">{job.company}</td>
-                <td className="p-2.5">
-                  <span className="inline-flex items-center gap-1.5">
-                    {job.position} <JobLink href={job.jobLink} />
-                  </span>
-                </td>
-                <td className="p-2.5 whitespace-nowrap">{job.salary} LPA</td>
-                <td className="p-2.5">
-                  <HiringStagesCell stages={job.hiringStages} />
-                </td>
-                <td className="p-2.5 pl-5">
-                  {job.notes ? (
-                    <button onClick={() => setSelectedNotes(job.notes)} className="text-blue-500" title="View note">
-                      <FaRegStickyNote />
-                    </button>
-                  ) : (
-                    <button onClick={() => onUpdate(job)} className="text-blue-500" title="Add note">
-                      <RiAddLargeLine />
-                    </button>
-                  )}
-                </td>
-                <td className="p-2.5">
-                  <div className="flex flex-wrap gap-2 max-w-xs">
-                    {job.keySkills.map((skill) => (
-                      <span key={skill} className="px-2 py-1 bg-rose-200 rounded-md text-sm whitespace-nowrap">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-                <td className={`p-2.5 ${STATUS_STYLES[job.status] || ''}`}>
-                  <div className="flex flex-col items-start gap-1">
-                    {job.status}
-                    <FollowUpBadge job={job} />
-                  </div>
-                </td>
-                <td className="p-2.5 whitespace-nowrap">{formatDate(job.date)}</td>
-                <td className="p-2.5">{job.location}</td>
-                <td className="p-2.5">
-                  <RecruiterCell name={job.recruiterName} contact={job.recruiterContact} />
-                </td>
-                <td className="p-2.5">
-                  <JobActions job={job} {...actions} />
-                </td>
+      {/* Desktop: table */}
+      <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm lg:block">
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50/80">
+              <tr>
+                {COLUMNS.map((column, i) => (
+                  <th key={i} scope="col" className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    {column}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {jobs.length === 0 && (
+                <tr>
+                  <td colSpan={COLUMNS.length}>{noResults}</td>
+                </tr>
+              )}
+              {jobs.map((job) => (
+                <tr key={job.id} className="align-top transition-colors hover:bg-zinc-50/70">
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-zinc-900">{job.company}</div>
+                    <div className="flex items-center gap-1 text-zinc-500">
+                      {job.position} <JobLink href={job.jobLink} />
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-col items-start gap-1.5">
+                      <StatusBadge status={job.status} />
+                      <FollowUpBadge job={job} />
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-900">₹{job.salary} LPA</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600">{formatDate(job.date)}</td>
+                  <td className="px-4 py-3 text-zinc-600">{job.location || <span className="text-zinc-300">—</span>}</td>
+                  <td className="px-2.5 py-2"><HiringStagesCell stages={job.hiringStages} /></td>
+                  <td className="max-w-[14rem] px-4 py-3"><SkillChips skills={job.keySkills} /></td>
+                  <td className="px-4 py-3"><RecruiterCell name={job.recruiterName} contact={job.recruiterContact} /></td>
+                  <td className="px-2 py-2"><div className="flex justify-end"><JobActions job={job} {...rowActions} /></div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {selectedNotes !== null && (
-        <NotesModal notes={selectedNotes} onClose={() => setSelectedNotes(null)} />
+      {notesJob && (
+        <NotesModal title={`Note · ${notesJob.company}`} notes={notesJob.notes} onClose={() => setNotesJob(null)} />
       )}
     </>
   );
 };
+
+export const NoResults = ({ query, onClear }) => (
+  <EmptyState
+    icon={FiSearch}
+    title="No matching applications"
+    message={query ? `Nothing matches "${query}" with the current filters.` : 'Nothing matches the current filters.'}
+    action={onClear && (
+      <button type="button" onClick={onClear} className="text-sm font-medium text-zinc-900 underline underline-offset-4 hover:text-zinc-600">
+        Clear search and filters
+      </button>
+    )}
+  />
+);
 
 export default JobList;

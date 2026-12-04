@@ -1,6 +1,7 @@
-import { FiEdit, FiMail, FiExternalLink, FiClock } from "react-icons/fi";
-import { RiDeleteBin6Line } from "react-icons/ri";
+import { FiEdit2, FiMail, FiExternalLink, FiClock, FiTrash2, FiFileText } from "react-icons/fi";
 import { HiringStagesCell } from './HiringStages';
+import StatusBadge from './design/StatusBadge';
+import Button from './design/Button';
 import { formatDate, getFollowUpDays } from '../utils/jobs';
 
 export const FollowUpBadge = ({ job }) => {
@@ -8,10 +9,10 @@ export const FollowUpBadge = ({ job }) => {
   if (days === null) return null;
   return (
     <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold whitespace-nowrap"
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-600/20"
       title={`No activity for ${days} days. Consider sending a follow-up email.`}
     >
-      <FiClock /> Follow up · {days}d
+      <FiClock className="h-3 w-3" /> Follow up · {days}d
     </span>
   );
 };
@@ -23,64 +24,84 @@ export const JobLink = ({ href }) => {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex text-blue-600 hover:text-blue-800 align-middle"
+      className="inline-flex shrink-0 rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900"
       title="Open job posting"
+      aria-label="Open job posting"
       onClick={(e) => e.stopPropagation()}
     >
-      <FiExternalLink />
+      <FiExternalLink className="h-3.5 w-3.5" />
     </a>
   );
 };
 
-export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete }) => (
-  <div className="flex items-center gap-4">
-    <button onClick={() => onDraftEmail(job)} className="text-gray-800" title="Draft email" aria-label="Draft email"><FiMail /></button>
-    <button onClick={() => onUpdate(job)} className="text-blue-600" title="Edit" aria-label="Edit"><FiEdit /></button>
-    <button onClick={() => onDelete(job)} className="text-red-600" title="Delete" aria-label="Delete"><RiDeleteBin6Line /></button>
+export const SkillChips = ({ skills }) => (
+  <div className="flex flex-wrap gap-1">
+    {skills.map(skill => (
+      <span key={skill} className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600">{skill}</span>
+    ))}
   </div>
 );
 
-const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, onDraftEmail, onUpdate, onDelete }) => (
+export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes }) => (
+  <div className="flex items-center">
+    {onViewNotes && job.notes && (
+      <Button variant="ghost" size="icon" onClick={() => onViewNotes(job)} title="View note" aria-label="View note">
+        <FiFileText className="h-4 w-4" />
+      </Button>
+    )}
+    <Button variant="ghost" size="icon" onClick={() => onDraftEmail(job)} title="Draft email" aria-label="Draft email">
+      <FiMail className="h-4 w-4" />
+    </Button>
+    <Button variant="ghost" size="icon" onClick={() => onUpdate(job)} title="Edit" aria-label="Edit">
+      <FiEdit2 className="h-4 w-4" />
+    </Button>
+    <Button variant="ghost" size="icon" onClick={() => onDelete(job)} title="Delete" aria-label="Delete" className="hover:!bg-red-50 hover:!text-red-600">
+      <FiTrash2 className="h-4 w-4" />
+    </Button>
+  </div>
+);
+
+const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, ...actions }) => (
   <article
     draggable={draggable}
     onDragStart={onDragStart}
-    className={`bg-white rounded-md shadow p-3 space-y-2 text-sm ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    className={`group rounded-lg border border-zinc-200 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md ${
+      draggable ? 'cursor-grab active:cursor-grabbing' : ''
+    }`}
   >
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="font-semibold text-base text-gray-900 break-words">{job.company}</h3>
-        <p className="text-gray-700 break-words">
-          {job.position} <JobLink href={job.jobLink} />
+        <h3 className="truncate text-sm font-semibold text-zinc-900">{job.company}</h3>
+        <p className="flex items-center gap-1 text-sm text-zinc-600">
+          <span className="truncate">{job.position}</span>
+          <JobLink href={job.jobLink} />
         </p>
       </div>
-      {showStatus && job.status && (
-        <span className="shrink-0 px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-semibold">{job.status}</span>
-      )}
+      {showStatus && <StatusBadge status={job.status} />}
     </div>
 
-    <p className="text-gray-600">
-      {[job.salary && `${job.salary} LPA`, job.location, formatDate(job.date)].filter(Boolean).join(' · ')}
+    <p className="mt-2 flex flex-wrap gap-x-1.5 text-xs text-zinc-500">
+      {[job.salary && `₹${job.salary} LPA`, job.location, formatDate(job.date)].filter(Boolean).map((part, i, parts) => (
+        <span key={i} className="whitespace-nowrap">{part}{i < parts.length - 1 && <span className="ml-1.5 text-zinc-300">·</span>}</span>
+      ))}
     </p>
 
-    {job.keySkills.length > 0 && (
-      <div className="flex flex-wrap gap-1.5">
-        {job.keySkills.map(skill => (
-          <span key={skill} className="px-2 py-0.5 bg-rose-200 rounded text-xs">{skill}</span>
-        ))}
+    {(job.keySkills.length > 0 || getFollowUpDays(job) !== null) && (
+      <div className="mt-2.5 flex flex-wrap items-center gap-1">
+        <FollowUpBadge job={job} />
+        <SkillChips skills={job.keySkills} />
       </div>
     )}
 
     {(job.recruiterName || job.recruiterContact) && (
-      <p className="text-gray-600 break-all">
+      <p className="mt-2.5 truncate text-xs text-zinc-500">
         {[job.recruiterName, job.recruiterContact].filter(Boolean).join(' · ')}
       </p>
     )}
 
-    <FollowUpBadge job={job} />
-
-    <div className="flex items-center justify-between pt-1 border-t">
-      <HiringStagesCell stages={job.hiringStages} />
-      <JobActions job={job} onDraftEmail={onDraftEmail} onUpdate={onUpdate} onDelete={onDelete} />
+    <div className="-mx-1.5 -mb-1.5 mt-3 flex items-center justify-between border-t border-zinc-100 pt-1.5">
+      <HiringStagesCell stages={job.hiringStages} compact={!showStatus} />
+      <JobActions job={job} {...actions} />
     </div>
   </article>
 );

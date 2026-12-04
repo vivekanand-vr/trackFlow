@@ -1,10 +1,22 @@
 import { useState } from 'react';
 import SkillsInput from './SkillsInput';
 import { HiringStageForm } from "./HiringStages";
+import Modal from './design/Modal';
+import Button from './design/Button';
+import Field from './design/Field';
+import Select from './design/Select';
+import { inputClass } from './design/styles';
 import { createEmptyJob, normalizeJob, JOB_STATUSES } from '../utils/jobs';
 
 const MAX_STAGES = 6;
-const inputClass = "p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500";
+const FORM_ID = 'job-form';
+
+const Section = ({ title, children }) => (
+  <section className="space-y-3">
+    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{title}</h3>
+    {children}
+  </section>
+);
 
 const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
   // The form is mounted fresh each time it opens, so initial state is enough.
@@ -16,23 +28,7 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
     setJobData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSkillsChange = (newSkills) => {
-    setJobData(prev => ({ ...prev, keySkills: newSkills }));
-  };
-
-  const handleHiringStagesChange = (newStages) => {
-    setJobData(prev => ({ ...prev, hiringStages: newStages }));
-  };
-
-  const handleAddStage = () => {
-    if (jobData.hiringStages.length < MAX_STAGES) {
-      handleHiringStagesChange([...jobData.hiringStages, { type: '', status: '', date: '' }]);
-    }
-  };
-
-  const handleRemoveStage = (index) => {
-    handleHiringStagesChange(jobData.hiringStages.filter((_, i) => i !== index));
-  };
+  const setStages = (hiringStages) => setJobData(prev => ({ ...prev, hiringStages }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -55,164 +51,89 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-800 bg-opacity-50 overflow-y-auto h-full w-full z-50" id="my-modal">
-      <div className="relative top-10 mx-auto mb-10 p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
-        <div className="flex justify-between items-center pb-3">
-          <p className="text-3xl mx-auto font-semibold text-gray-800">
-            {selectedJobData ? 'Update Job' : 'Add New Job'}
-          </p>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input
-              type="text"
-              name="company"
-              placeholder="Company"
-              value={jobData.company}
-              onChange={handleChange}
-              maxLength={40}
-              required
-              className={inputClass}
-            />
-
-            <input
-              type="text"
-              name="position"
-              placeholder="Position"
-              value={jobData.position}
-              onChange={handleChange}
-              required
-              maxLength={45}
-              className={inputClass}
-            />
-
-            <input
-              type="number"
-              name="salary"
-              step="any"
-              placeholder="Salary/CTC (LPA)"
-              value={jobData.salary}
-              onChange={handleChange}
-              min={1}
-              max={50}
-              required
-              className={inputClass}
-            />
-
-            <input
-              type="text"
-              name="location"
-              placeholder="Location"
-              value={jobData.location}
-              maxLength={50}
-              onChange={handleChange}
-              className={inputClass}
-            />
-
-            <input
-              type="url"
-              name="jobLink"
-              placeholder="Job Posting Link (optional)"
-              value={jobData.jobLink}
-              onChange={handleChange}
-              className={`md:col-span-2 ${inputClass}`}
-            />
-
-            {/* Hiring Stages Section */}
-            <div className="md:col-span-2">
-              <h2 className="mb-2 font-semibold">Hiring Stages</h2>
-              <HiringStageForm
-                stages={jobData.hiringStages}
-                maxStages={MAX_STAGES}
-                onChange={handleHiringStagesChange}
-                onAddStage={handleAddStage}
-                onRemoveStage={handleRemoveStage}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <h2 className="ml-1 mb-2 font-semibold">Key Skills</h2>
-              <SkillsInput
-                skills={jobData.keySkills}
-                onSkillsChange={handleSkillsChange}
-              />
-            </div>
-
-            <select
-              name="status"
-              value={jobData.status}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">Overall Status</option>
-              {JOB_STATUSES.map(status => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
-
-            <input
-              type="date"
-              name="date"
-              value={jobData.date}
-              onChange={handleChange}
-              required
-              className={inputClass}
-            />
-
-            <div className="md:col-span-2">
-              <h2 className="mb-2 font-semibold">Recruiter Information</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input
-                  type="text"
-                  name="recruiterName"
-                  placeholder="Recruiter Name"
-                  maxLength={60}
-                  value={jobData.recruiterName}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-                <input
-                  type="text"
-                  name="recruiterContact"
-                  placeholder="Recruiter Contact (Email/Phone)"
-                  maxLength={100}
-                  value={jobData.recruiterContact}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="md:col-span-2">
-              <textarea
-                name="notes"
-                placeholder="Additional Notes"
-                value={jobData.notes}
-                onChange={handleChange}
-                className={`w-full ${inputClass}`}
-                rows="3"
-                maxLength={300}
-              ></textarea>
-            </div>
+    <Modal
+      title={selectedJobData ? 'Edit application' : 'New application'}
+      description={selectedJobData ? `${selectedJobData.position} at ${selectedJobData.company}` : 'Track a role you have applied for.'}
+      size="lg"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" form={FORM_ID}>
+            {selectedJobData ? 'Save changes' : 'Add application'}
+          </Button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+        <Section title="Role">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Company" required>
+              <input name="company" value={jobData.company} onChange={handleChange} maxLength={40} required className={inputClass} placeholder="Acme Corp" />
+            </Field>
+            <Field label="Position" required>
+              <input name="position" value={jobData.position} onChange={handleChange} maxLength={45} required className={inputClass} placeholder="Frontend Engineer" />
+            </Field>
+            <Field label="CTC (LPA)" required>
+              <input type="number" inputMode="decimal" name="salary" step="any" value={jobData.salary} onChange={handleChange} min={1} max={50} required className={inputClass} placeholder="18" />
+            </Field>
+            <Field label="Location">
+              <input name="location" value={jobData.location} onChange={handleChange} maxLength={50} className={inputClass} placeholder="Bengaluru · Remote" />
+            </Field>
+            <Field label="Status">
+              <Select name="status" value={jobData.status} onChange={handleChange}>
+                <option value="">No status</option>
+                {JOB_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
+              </Select>
+            </Field>
+            <Field label="Applied on" required>
+              <input type="date" name="date" value={jobData.date} onChange={handleChange} required className={inputClass} />
+            </Field>
+            <Field label="Job posting link" className="sm:col-span-2">
+              <input type="url" inputMode="url" name="jobLink" value={jobData.jobLink} onChange={handleChange} className={inputClass} placeholder="https://" />
+            </Field>
           </div>
+        </Section>
 
-          <div className="mt-4 flex justify-end">
-            <button
-              type="submit"
-              className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
-            >
-              {selectedJobData ? 'Update' : 'Add'}
-            </button>
+        <Section title="Key skills">
+          <SkillsInput skills={jobData.keySkills} onSkillsChange={(keySkills) => setJobData(prev => ({ ...prev, keySkills }))} />
+        </Section>
+
+        <Section title="Hiring stages">
+          <HiringStageForm
+            stages={jobData.hiringStages}
+            maxStages={MAX_STAGES}
+            onChange={setStages}
+            onAddStage={() => setStages([...jobData.hiringStages, { type: '', status: '', date: '' }])}
+            onRemoveStage={(index) => setStages(jobData.hiringStages.filter((_, i) => i !== index))}
+          />
+        </Section>
+
+        <Section title="Recruiter">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Name">
+              <input name="recruiterName" value={jobData.recruiterName} onChange={handleChange} maxLength={60} className={inputClass} placeholder="Priya Sharma" />
+            </Field>
+            <Field label="Email or phone">
+              <input name="recruiterContact" value={jobData.recruiterContact} onChange={handleChange} maxLength={100} className={inputClass} placeholder="priya@acme.com" />
+            </Field>
           </div>
-        </form>
-      </div>
-    </div>
+        </Section>
+
+        <Section title="Notes">
+          <textarea
+            name="notes"
+            value={jobData.notes}
+            onChange={handleChange}
+            className={inputClass}
+            rows="3"
+            maxLength={300}
+            placeholder="Referral, team, anything worth remembering…"
+            aria-label="Notes"
+          />
+        </Section>
+      </form>
+    </Modal>
   );
 };
 

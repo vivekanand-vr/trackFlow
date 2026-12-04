@@ -1,31 +1,32 @@
-import { useEffect } from 'react';
-import { IoClose } from 'react-icons/io5';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { JOB_STATUSES } from '../utils/jobs';
-
-// Colors for charts
-const COLORS = ['#00876c','#6aaa96','#aecdc2','#afbeb9','#f0b8b8','#e67f83','#d43d51'];
+import Modal from './design/Modal';
+import { JOB_STATUSES, STATUS_STYLES } from '../utils/jobs';
 
 const CTC_RANGES = [
-  { name: '1-8 LPA', max: 8 },
-  { name: '9-20 LPA', max: 20 },
-  { name: '21-30 LPA', max: 30 },
-  { name: '31+ LPA', max: Infinity },
+  { name: '1–8', max: 8 },
+  { name: '9–20', max: 20 },
+  { name: '21–30', max: 30 },
+  { name: '31+', max: Infinity },
 ];
 
-const Charts = ({ data, onClose }) => {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+const tooltipStyle = {
+  contentStyle: { borderRadius: 8, border: '1px solid #e4e4e7', boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)', fontSize: 12 },
+  cursor: { fill: '#f4f4f5' },
+};
 
-  // Job status distribution; empty statuses are left out so labels don't overlap.
-  const jobStatusData = JOB_STATUSES
-    .map(status => ({ name: status, value: data.filter(job => job.status === status).length }))
+const ChartCard = ({ title, subtitle, children }) => (
+  <section className="rounded-xl border border-zinc-200 p-4 sm:p-5">
+    <h3 className="text-sm font-semibold text-zinc-900">{title}</h3>
+    {subtitle && <p className="text-xs text-zinc-500">{subtitle}</p>}
+    <div className="mt-4">{children}</div>
+  </section>
+);
+
+const Charts = ({ data, onClose }) => {
+  const statusData = ['', ...JOB_STATUSES]
+    .map(status => ({ status, name: status || 'No status', value: data.filter(job => (job.status || '') === status).length }))
     .filter(entry => entry.value > 0);
 
-  // CTC distribution, always in range order.
   const ctcData = CTC_RANGES.map(range => ({ name: range.name, value: 0 }));
   data.forEach(job => {
     const salary = parseFloat(job.salary);
@@ -34,58 +35,47 @@ const Charts = ({ data, onClose }) => {
   });
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-75 overflow-y-auto z-50 py-10 px-4" onMouseDown={onClose}>
-      <div className='bg-gray-800 p-6 md:p-10 rounded-lg max-w-6xl mx-auto' onMouseDown={(e) => e.stopPropagation()}>
-        <div className='flex flex-row relative'>
-          <h1 className='flex-1 text-center text-5xl font-poppins tracking-wider text-white font-bold mb-10'>
-            Stats
-          </h1>
-          <button onClick={onClose} className="text-white absolute right-0" aria-label="Close"><IoClose size={28} /></button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full">
-          {/* Pie Chart for Job Status */}
-          <div className="bg-white border-2 border-black p-6 rounded">
-            <h3 className="text-xl font-semibold text-center font-poppins">Job Status</h3>
-            {jobStatusData.length === 0 ? (
-              <p className="h-[300px] flex items-center justify-center text-gray-500 text-sm">No statuses set yet.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={300}>
+    <Modal title="Insights" description={`Across ${data.length} application${data.length === 1 ? '' : 's'}`} size="xl" onClose={onClose}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ChartCard title="By status">
+          <div className="flex flex-col items-center gap-4 sm:flex-row">
+            <div className="h-52 w-full sm:w-1/2">
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie
-                    data={jobStatusData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={100}
-                    dataKey="value"
-                    label={(entry) => entry.name}
-                  >
-                    {jobStatusData.map((entry) => (
-                      <Cell key={entry.name} fill={COLORS[JOB_STATUSES.indexOf(entry.name) % COLORS.length]} />
-                    ))}
+                  <Pie data={statusData} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="90%" paddingAngle={2} stroke="none">
+                    {statusData.map(entry => <Cell key={entry.status} fill={STATUS_STYLES[entry.status].chart} />)}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip {...tooltipStyle} />
                 </PieChart>
               </ResponsiveContainer>
-            )}
+            </div>
+            <ul className="w-full space-y-2 sm:w-1/2">
+              {statusData.map(entry => (
+                <li key={entry.status} className="flex items-center gap-2 text-sm">
+                  <span className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLES[entry.status].dot}`} />
+                  <span className="flex-1 text-zinc-600">{entry.name}</span>
+                  <span className="font-medium tabular-nums text-zinc-900">{entry.value}</span>
+                </li>
+              ))}
+            </ul>
           </div>
+        </ChartCard>
 
-          {/* Bar Chart for CTC */}
-          <div className="bg-white border-2 border-black p-6 rounded">
-            <h3 className="text-xl font-semibold mb-4 text-center font-poppins">CTC Distribution</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={ctcData}>
-                <CartesianGrid strokeDasharray="4 4" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="value" name="Applications" fill="#00308F" />
+        <ChartCard title="By CTC" subtitle="Lakhs per annum">
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={ctcData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+                <CartesianGrid vertical={false} stroke="#f4f4f5" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#71717a' }} />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#71717a' }} />
+                <Tooltip {...tooltipStyle} />
+                <Bar dataKey="value" name="Applications" fill="#18181b" radius={[4, 4, 0, 0]} maxBarSize={48} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </ChartCard>
       </div>
-    </div>
+    </Modal>
   );
 };
 

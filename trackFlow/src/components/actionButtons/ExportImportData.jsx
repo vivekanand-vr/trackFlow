@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
+import { FiDownload, FiUpload, FiX, FiHardDrive } from 'react-icons/fi';
 import Button from "../design/Button";
 import ConfirmModal from '../modals/ConfirmModal';
-import { parseImportedJobs, mergeJobs, exportJobs, daysSince, relativeDays } from '../../utils/jobs';
+import { parseImportedJobs, mergeJobs, exportJobs, daysSince, relativeDays, BACKUP_REMINDER_DAYS } from '../../utils/jobs';
 
 function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
 
-  const exportData = () => {
-    onExported(exportJobs(jobs));
-  };
+  const exportDays = daysSince(lastExportAt);
+  const isStale = jobs.length > 0 && (exportDays === null || exportDays >= BACKUP_REMINDER_DAYS);
 
   const applyImport = (nextJobs, count) => {
     setJobs(nextJobs);
@@ -42,52 +42,58 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
   };
 
   return (
-    <div className="flex flex-col items-center my-4 pb-4 font-poppins gap-3">
-      <div className="flex flex-wrap justify-center items-center gap-4">
-        {jobs.length > 0 && (
-          <Button onClick={exportData}>
-            Export Data
+    <footer className="mt-8 border-t border-zinc-200 pt-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-2 text-sm text-zinc-500">
+          <FiHardDrive className="h-4 w-4 shrink-0" />
+          <span>
+            Stored in this browser only.
+            {jobs.length > 0 && (
+              <>
+                {' '}Last export:{' '}
+                <span className={isStale ? 'font-medium text-orange-600' : 'text-zinc-700'}>
+                  {lastExportAt ? relativeDays(exportDays) : 'never'}
+                </span>
+              </>
+            )}
+          </span>
+        </p>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => fileInputRef.current?.click()} className="flex-1 sm:flex-none">
+            <FiUpload className="h-4 w-4" /> Import
           </Button>
-        )}
-        <Button onClick={() => fileInputRef.current?.click()}>
-          Import Data
-        </Button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          onChange={importData}
-          className="hidden"
-          accept=".json,application/json"
-        />
+          {jobs.length > 0 && (
+            <Button size="sm" variant={isStale ? 'primary' : 'secondary'} onClick={() => onExported(exportJobs(jobs))} className="flex-1 sm:flex-none">
+              <FiDownload className="h-4 w-4" /> Export
+            </Button>
+          )}
+          <input ref={fileInputRef} type="file" onChange={importData} className="hidden" accept=".json,application/json" />
+        </div>
       </div>
 
-      {jobs.length > 0 && (
-        <p className="text-sm text-white/80">
-          Last exported: {lastExportAt ? relativeDays(daysSince(lastExportAt)) : 'never'}
-        </p>
-      )}
-
       {message && (
-        <p
+        <div
           role="status"
-          className={`text-sm px-3 py-1.5 rounded-md ${
-            message.type === 'error' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+          className={`mt-3 flex items-start justify-between gap-3 rounded-lg px-3 py-2 text-sm ring-1 ring-inset ${
+            message.type === 'error' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
           }`}
         >
-          {message.text}
-          <button type="button" onClick={() => setMessage(null)} className="ml-3 font-semibold" aria-label="Dismiss">×</button>
-        </p>
+          <span>{message.text}</span>
+          <button type="button" onClick={() => setMessage(null)} aria-label="Dismiss" className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100">
+            <FiX className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       {pendingImport && (
         <ConfirmModal
           title={`Import ${pendingImport.length} application${pendingImport.length === 1 ? '' : 's'}?`}
           message={
-            <>
-              You already have {jobs.length} application{jobs.length === 1 ? '' : 's'}.
-              <br /><strong>Merge</strong> keeps them and updates any with the same ID.
-              <br /><strong>Replace</strong> deletes them and keeps only the imported file.
-            </>
+            <div className="space-y-2">
+              <p>You already have {jobs.length} application{jobs.length === 1 ? '' : 's'}.</p>
+              <p><strong className="text-zinc-900">Merge</strong> keeps them and updates any with the same ID.</p>
+              <p><strong className="text-zinc-900">Replace</strong> deletes them and keeps only the imported file.</p>
+            </div>
           }
           actions={[
             { label: 'Replace', variant: 'danger', onClick: () => applyImport(pendingImport, pendingImport.length) },
@@ -96,7 +102,7 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
           onCancel={() => setPendingImport(null)}
         />
       )}
-    </div>
+    </footer>
   );
 }
 
