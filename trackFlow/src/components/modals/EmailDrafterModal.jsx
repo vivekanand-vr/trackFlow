@@ -6,7 +6,9 @@ import Button from '../design/Button';
 import Field from '../design/Field';
 import SegmentedControl from '../design/SegmentedControl';
 import { inputClass } from '../design/styles';
-import { TEMPLATES, generateEmail, generateFollowUpEmail, suggestTemplate } from '../../utils/emailTemplates';
+import {
+  TEMPLATES, generateEmail, generateFollowUpEmail, generateReferralEmail, generateReferralFollowUpEmail, suggestTemplate,
+} from '../../utils/emailTemplates';
 import { needsFollowUp, todayISO, formatDate } from '../../utils/jobs';
 import { loadProfile, saveProfile, NOTICE_PERIOD_OPTIONS } from '../../utils/emailProfile';
 
@@ -21,6 +23,17 @@ const copyText = async (text) => {
     document.execCommand('copy');
     document.body.removeChild(ta);
   }
+};
+
+const RECIPIENTS = [
+  { value: 'recruiter', label: 'Recruiter' },
+  { value: 'referral', label: 'Referral' },
+];
+
+// One generator per recipient × email type.
+const GENERATORS = {
+  recruiter: { application: generateEmail, followup: generateFollowUpEmail },
+  referral: { application: generateReferralEmail, followup: generateReferralFollowUpEmail },
 };
 
 const EMAIL_TYPES = [
@@ -53,6 +66,7 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
   const recruiterContact = job?.recruiterContact || '';
 
   const [emailType, setEmailType] = useState(() => (job && needsFollowUp(job) ? 'followup' : 'application'));
+  const [recipient, setRecipient] = useState('recruiter');
   const [template, setTemplate] = useState(() => suggestTemplate(job));
   const [markedOn, setMarkedOn] = useState(job?.followedUpAt || '');
   const [details, setDetails] = useState({
@@ -62,6 +76,11 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
     appliedOn: job?.date || '',
     recruiterName: job?.recruiterName || '',
     recruiterEmail: recruiterContact.includes('@') ? recruiterContact : '',
+    // Referral contacts are kept separately so a job's recruiter never lands in a referral email.
+    referrerName: '',
+    referrerEmail: '',
+    relationship: '',
+    jobId: '',
   });
   const [profile, setProfile] = useState(loadProfile);
   const [showProfile, setShowProfile] = useState(false);
@@ -76,11 +95,20 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
   useEffect(() => saveProfile(profile), [profile]);
 
   const isFollowUp = emailType === 'followup';
+  const isReferral = recipient === 'referral';
+  const contactName = isReferral ? details.referrerName : details.recruiterName;
+  const contactEmail = isReferral ? details.referrerEmail : details.recruiterEmail;
+
   const generated = useMemo(
-    () => (isFollowUp
-      ? generateFollowUpEmail({ template, ...details, profile, includeLinks })
-      : generateEmail({ template, ...details, profile, mentionResume, includeLinks })),
-    [isFollowUp, template, details, profile, mentionResume, includeLinks]
+    () => GENERATORS[recipient][emailType]({
+      template,
+      ...details,
+      recruiterName: contactName,
+      profile,
+      mentionResume,
+      includeLinks,
+    }),
+    [recipient, emailType, template, details, contactName, profile, mentionResume, includeLinks]
   );
 
   const subject = subjectOverride ?? generated.subject;
@@ -107,7 +135,7 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
     setTimeout(() => setCopied(''), 1500);
   };
 
-  const to = details.recruiterEmail.trim();
+  const to = contactEmail.trim();
   const mailtoHref = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
@@ -154,7 +182,10 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
       }
     >
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <SegmentedControl label="Email type" options={EMAIL_TYPES} value={emailType} onChange={(v) => { setEmailType(v); resetEdits(); }} />
+        <div className="flex flex-wrap gap-2">
+          <SegmentedControl label="Recipient" options={RECIPIENTS} value={recipient} onChange={(v) => { setRecipient(v); resetEdits(); }} />
+          <SegmentedControl label="Email type" options={EMAIL_TYPES} value={emailType} onChange={(v) => { setEmailType(v); resetEdits(); }} />
+        </div>
         <div className="lg:flex-1">
           <SegmentedControl
             label="Role focus"
@@ -177,20 +208,43 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
             <Field label="Company">
               <input name="company" value={details.company} onChange={updateDetail} placeholder="Acme Corp" className={inputClass} />
             </Field>
-            <Field label="Job link" className="sm:col-span-2">
+            <Field label="Job link" className={isReferral ? '' : 'sm:col-span-2'}>
               <input name="jobLink" inputMode="url" value={details.jobLink} onChange={updateDetail} placeholder="https://" className={inputClass} />
             </Field>
-            {isFollowUp && (
+            {isReferral && (
+              <Field label="Job ID" hint="Optional. Referral forms often ask for it">
+                <input name="jobId" value={details.jobId} onChange={updateDetail} placeholder="R-12345" className={inputClass} />
+              </Field>
+            )}
+            {isFollowUp && !isReferral && (
               <Field label="Applied on" className="sm:col-span-2">
                 <input type="date" name="appliedOn" value={details.appliedOn} onChange={updateDetail} className={inputClass} />
               </Field>
             )}
-            <Field label="Recruiter name">
-              <input name="recruiterName" value={details.recruiterName} onChange={updateDetail} placeholder="Priya Sharma" className={inputClass} />
-            </Field>
-            <Field label="Recruiter email" hint="Fills the To field in Gmail or your mail app">
-              <input name="recruiterEmail" type="email" inputMode="email" value={details.recruiterEmail} onChange={updateDetail} placeholder="priya@acme.com" className={inputClass} />
-            </Field>
+            {isReferral ? (
+              <>
+                <Field label="Contact name">
+                  <input name="referrerName" value={details.referrerName} onChange={updateDetail} placeholder="Rahul Mehta" className={inputClass} />
+                </Field>
+                <Field label="Contact email" hint="Fills the To field in Gmail or your mail app">
+                  <input name="referrerEmail" type="email" inputMode="email" value={details.referrerEmail} onChange={updateDetail} placeholder="rahul@acme.com" className={inputClass} />
+                </Field>
+                {!isFollowUp && (
+                  <Field label="How you know them" hint="Optional. Becomes the opening line" className="sm:col-span-2">
+                    <input name="relationship" value={details.relationship} onChange={updateDetail} placeholder="We studied together at KLE Institute of Technology" className={inputClass} />
+                  </Field>
+                )}
+              </>
+            ) : (
+              <>
+                <Field label="Recruiter name">
+                  <input name="recruiterName" value={details.recruiterName} onChange={updateDetail} placeholder="Priya Sharma" className={inputClass} />
+                </Field>
+                <Field label="Recruiter email" hint="Fills the To field in Gmail or your mail app">
+                  <input name="recruiterEmail" type="email" inputMode="email" value={details.recruiterEmail} onChange={updateDetail} placeholder="priya@acme.com" className={inputClass} />
+                </Field>
+              </>
+            )}
             <Field label="Notice period">
               <input name="noticePeriod" list="notice-options" value={profile.noticePeriod} onChange={updateProfile} className={inputClass} />
               <datalist id="notice-options">

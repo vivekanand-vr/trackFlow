@@ -28,11 +28,14 @@
 * The **Follow-ups** button shows only the flagged applications. The summary strip shows how many are due.
 
 ### Email drafter
-Write recruiter emails you can copy and send yourself. Open it from the header for a blank draft, or from the ✉ icon on any application to pre-fill the company, position, job link and recruiter.
+Write recruiter emails and referral requests you can copy and send yourself. Open it from the header for a blank draft, or from the ✉ icon on any application to pre-fill the company, position, job link and recruiter.
 
-* **Two kinds of email**:
-  * **Application**: a cold email to a recruiter or hiring manager.
-  * **Follow-up**: a short check-in that mentions when you applied. It opens by default for applications that are due a follow-up.
+* **Who it's for**: a **Recruiter** toggle and a **Referral** toggle.
+  * **Recruiter**: emails to the recruiter or hiring manager.
+  * **Referral**: emails asking someone who works at the company to refer you. Add their name and email, an optional line about how you know them (it becomes the opening sentence), and an optional job ID for the referral form. Referral contacts are kept separate, so a job's recruiter is never used in a referral email.
+* **Two kinds of email**, for either recipient:
+  * **Application**: the first email. For a recruiter it's a cold application; for a referral it's the referral request.
+  * **Follow-up**: a short check-in. For a recruiter it mentions when you applied; for a referral it's a gentle nudge about your earlier request. It opens by default for applications that are due a follow-up.
 * **Three role focuses**: Backend (Java / Node.js), Frontend (React / Next.js) and Full Stack. Each one highlights different experience. When opened from an application, the drafter picks a focus based on the position and key skills.
 * **Inputs**: position, company, job link, recruiter name and email, notice period, experience, portfolio, and optional signature details (name, phone, LinkedIn, GitHub).
 * **Edit before sending**: The subject and body can be edited by hand. **Reset** brings back the generated text.

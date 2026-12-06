@@ -173,6 +173,92 @@ export const generateFollowUpEmail = ({
   return { subject, body };
 };
 
+// ---------- Referral requests ----------
+// Sent to someone who works at the company (not the recruiter), asking them to refer you.
+
+const roleReference = ({ role, org, jobLink, jobId }) => {
+  const extras = [jobLink?.trim(), jobId?.trim() && `Job ID: ${jobId.trim()}`].filter(Boolean);
+  return `the ${role} role${org ? ` at ${org}` : ''}${extras.length ? ` (${extras.join(', ')})` : ''}`;
+};
+
+// Turns "We studied together at KLE" into an opener; falls back to a polite cold opener.
+const referralOpener = (relationship, org) => {
+  const text = relationship?.trim().replace(/[.!]+$/, '');
+  if (text) return `${text.charAt(0).toUpperCase()}${text.slice(1)}, so I hope you don't mind me reaching out.`;
+  return `I came across your profile and saw that you work at ${org || 'the company'}, so I hope you don't mind me reaching out.`;
+};
+
+export const generateReferralEmail = ({
+  template = 'fullstack',
+  position,
+  company,
+  jobLink,
+  jobId,
+  recruiterName,
+  relationship,
+  profile,
+  mentionResume = true,
+  includeLinks = true,
+}) => {
+  const t = TEMPLATES[template] || TEMPLATES.fullstack;
+  const role = position?.trim() || t.defaultRole;
+  const org = company?.trim();
+  const exp = profile.experience?.trim() || '2+ years';
+  const greetingName = firstName(recruiterName);
+
+  const subject = `Referral request: ${role}${org ? ` at ${org}` : ''}${jobId?.trim() ? ` (Job ID: ${jobId.trim()})` : ''}`;
+
+  const logistics = [
+    noticeSentence(profile.noticePeriod),
+    mentionResume
+      ? "I've attached my resume, and I'm happy to send anything else the referral form needs, or a short summary you can paste in."
+      : "I'm happy to send my resume and anything else the referral form needs, or a short summary you can paste in.",
+    profile.portfolio?.trim() ? `You can see more of my work at ${profile.portfolio.trim()}.` : '',
+  ].filter(Boolean).join(' ');
+
+  const body = [
+    `Hi ${greetingName || 'there'},`,
+    `${referralOpener(relationship, org)} I'm applying for ${roleReference({ role, org, jobLink, jobId })} and would be very grateful if you'd consider referring me.`,
+    `${t.intro(exp)} A few things relevant to the role:`,
+    t.highlights.slice(0, 3).map((h) => `• ${h}`).join('\n'),
+    logistics,
+    "I completely understand if it isn't possible. Either way, thank you for your time.",
+    buildSignature(profile, includeLinks),
+  ].join('\n\n');
+
+  return { subject, body };
+};
+
+// A gentle nudge to a contact who hasn't replied to a referral request.
+export const generateReferralFollowUpEmail = ({
+  template = 'fullstack',
+  position,
+  company,
+  jobLink,
+  jobId,
+  recruiterName,
+  profile,
+  includeLinks = true,
+}) => {
+  const t = TEMPLATES[template] || TEMPLATES.fullstack;
+  const role = position?.trim() || t.defaultRole;
+  const org = company?.trim();
+  const exp = profile.experience?.trim() || '2+ years';
+  const greetingName = firstName(recruiterName);
+
+  const subject = `Following up: referral for ${role}${org ? ` at ${org}` : ''}`;
+
+  const body = [
+    `Hi ${greetingName || 'there'},`,
+    `I wanted to gently follow up on my earlier message about a referral for ${roleReference({ role, org, jobLink, jobId })}. I know you're busy, so no worries if now isn't a good time.`,
+    `${t.followUpPitch(exp)} If it helps, I can resend my resume or write a short summary you can paste straight into the referral form.`,
+    'Thanks again for considering it.',
+    buildSignature(profile, includeLinks),
+  ].join('\n\n');
+
+  return { subject, body };
+};
+
 // Pick a sensible default template from a tracked job's position and key skills.
 export const suggestTemplate = (job) => {
   if (!job) return 'fullstack';
