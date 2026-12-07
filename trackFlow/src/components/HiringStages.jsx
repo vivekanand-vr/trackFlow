@@ -7,15 +7,17 @@ import Modal from './design/Modal';
 import Button from './design/Button';
 import Select from './design/Select';
 import { inputClass } from './design/styles';
-import { formatDate } from '../utils/jobs';
+import CalendarLinks from './CalendarLinks';
+import { STAGE_LABELS, buildStageEvent, formatStageWhen } from '../utils/calendar';
+import { toTime, todayISO } from '../utils/jobs';
 
 const STAGE_TYPES = {
-  aptitude: { label: 'Aptitude Test', icon: BiMath },
-  online_assessment: { label: 'Online Assessment', icon: FaLaptopCode },
-  assignment: { label: 'Practical Assignment', icon: BiTask },
-  interview: { label: 'Interview', icon: FaUserTie },
-  managerial_interview: { label: 'Managerial Interview', icon: MdManageAccounts },
-  hr_round: { label: 'HR Interview', icon: FaUsers },
+  aptitude: { label: STAGE_LABELS.aptitude, icon: BiMath },
+  online_assessment: { label: STAGE_LABELS.online_assessment, icon: FaLaptopCode },
+  assignment: { label: STAGE_LABELS.assignment, icon: BiTask },
+  interview: { label: STAGE_LABELS.interview, icon: FaUserTie },
+  managerial_interview: { label: STAGE_LABELS.managerial_interview, icon: MdManageAccounts },
+  hr_round: { label: STAGE_LABELS.hr_round, icon: FaUsers },
 };
 
 const STAGE_STATUSES = {
@@ -25,8 +27,10 @@ const STAGE_STATUSES = {
   failed: { label: 'Failed', icon: 'bg-rose-50 text-rose-600 ring-rose-200', pill: 'bg-rose-50 text-rose-700' },
 };
 
-const HiringStagesModal = ({ stages, onClose }) => (
-  <Modal title="Hiring stages" description={`${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}`} size="sm" onClose={onClose}>
+const HiringStagesModal = ({ job, onClose }) => {
+  const stages = job.hiringStages;
+  return (
+  <Modal title="Hiring stages" description={`${job.company} · ${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}`} size="sm" onClose={onClose}>
     {stages.length === 0 ? (
       <p className="py-6 text-center text-sm text-zinc-500">No hiring stages added yet.</p>
     ) : (
@@ -34,6 +38,9 @@ const HiringStagesModal = ({ stages, onClose }) => (
         {stages.map((stage, index) => {
           const Icon = (STAGE_TYPES[stage.type] || STAGE_TYPES.interview).icon;
           const status = STAGE_STATUSES[stage.status] || STAGE_STATUSES.pending;
+          // Only stages still to come get calendar links; past ones are just history.
+          const isUpcoming = stage.date && toTime(stage.date) >= toTime(todayISO());
+          const event = isUpcoming ? buildStageEvent(job, stage, index) : null;
           return (
             <li key={index} className="flex gap-3">
               {/* Icon column with a connector that stretches to the next stage */}
@@ -43,12 +50,15 @@ const HiringStagesModal = ({ stages, onClose }) => (
                 </div>
                 {index < stages.length - 1 && <div className="my-1 min-h-[1.25rem] w-px flex-1 bg-zinc-200" />}
               </div>
-              <div className="flex flex-1 items-start justify-between gap-3 pb-5">
-                <div>
-                  <p className="text-sm font-medium text-zinc-900">{STAGE_TYPES[stage.type]?.label || 'Stage'}</p>
-                  <p className="text-xs text-zinc-500">Stage {index + 1} · {formatDate(stage.date)}</p>
+              <div className="min-w-0 flex-1 pb-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-zinc-900">{STAGE_TYPES[stage.type]?.label || 'Stage'}</p>
+                    <p className="text-xs text-zinc-500">Stage {index + 1} · {formatStageWhen(stage) || 'No date'}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${status.pill}`}>{status.label}</span>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.pill}`}>{status.label}</span>
+                {event && <div className="mt-2"><CalendarLinks event={event} compact /></div>}
               </div>
             </li>
           );
@@ -56,7 +66,8 @@ const HiringStagesModal = ({ stages, onClose }) => (
       </ol>
     )}
   </Modal>
-);
+  );
+};
 
 const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemoveStage }) => {
   const handleStageChange = (index, field, value) => {
@@ -69,7 +80,7 @@ const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemove
     <div className="space-y-2">
       {stages.map((stage, index) => (
         <div key={index} className="flex items-start gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-          <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid flex-1 grid-cols-2 gap-2">
             <Select
               value={stage.type}
               onChange={(e) => handleStageChange(index, 'type', e.target.value)}
@@ -97,6 +108,14 @@ const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemove
               className={inputClass}
               aria-label={`Stage ${index + 1} date`}
             />
+            <input
+              type="time"
+              value={stage.time || ''}
+              onChange={(e) => handleStageChange(index, 'time', e.target.value)}
+              className={inputClass}
+              aria-label={`Stage ${index + 1} time (optional)`}
+              title="Optional. Adds a timed calendar event instead of an all-day one"
+            />
           </div>
           <Button variant="ghost" size="icon" onClick={() => onRemoveStage(index)} aria-label={`Remove stage ${index + 1}`} className="mt-0.5 hover:text-red-600">
             <FiTrash2 className="h-4 w-4" />
@@ -114,8 +133,9 @@ const HiringStageForm = ({ stages, maxStages = 6, onChange, onAddStage, onRemove
 };
 
 // compact drops the word "stages" for narrow spots like board cards.
-const HiringStagesCell = ({ stages, compact = false }) => {
+const HiringStagesCell = ({ job, compact = false }) => {
   const [showModal, setShowModal] = useState(false);
+  const stages = job.hiringStages;
   const done = stages.filter(stage => stage.status === 'completed').length;
 
   return (
@@ -130,7 +150,7 @@ const HiringStagesCell = ({ stages, compact = false }) => {
         <FiGitCommit className="h-4 w-4 shrink-0" />
         {stages.length === 0 ? (compact ? '0' : 'No stages') : `${done}/${stages.length}${compact ? '' : ' stages'}`}
       </button>
-      {showModal && <HiringStagesModal stages={stages} onClose={() => setShowModal(false)} />}
+      {showModal && <HiringStagesModal job={job} onClose={() => setShowModal(false)} />}
     </>
   );
 };

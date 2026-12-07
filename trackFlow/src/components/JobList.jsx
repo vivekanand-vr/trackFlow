@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
 import { HiringStagesCell } from './HiringStages';
 import NotesModal from './modals/NotesModal';
-import JobCard, { FollowUpBadge, JobActions, JobLink, SkillChips } from './JobCard';
+import JobCard, { FollowUpBadge, JobActions, JobLink, SkillChips, NextStageBadge } from './JobCard';
 import StatusBadge from './design/StatusBadge';
 import EmptyState from './EmptyState';
 import { formatDate } from '../utils/jobs';
@@ -78,7 +78,12 @@ const JobList = ({ jobs, noResults, ...actions }) => {
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-900">₹{job.salary} LPA</td>
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600">{formatDate(job.date)}</td>
                   <td className="px-4 py-3 text-zinc-600">{job.location || <span className="text-zinc-300">—</span>}</td>
-                  <td className="px-2.5 py-2"><HiringStagesCell stages={job.hiringStages} /></td>
+                  <td className="px-2.5 py-2">
+                    <div className="flex flex-col items-start gap-1">
+                      <HiringStagesCell job={job} />
+                      <div className="px-1.5"><NextStageBadge job={job} onClick={actions.onAddToCalendar} /></div>
+                    </div>
+                  </td>
                   <td className="max-w-[14rem] px-4 py-3"><SkillChips skills={job.keySkills} /></td>
                   <td className="px-4 py-3"><RecruiterCell name={job.recruiterName} contact={job.recruiterContact} /></td>
                   <td className="px-2 py-2"><div className="flex justify-end"><JobActions job={job} {...rowActions} /></div></td>

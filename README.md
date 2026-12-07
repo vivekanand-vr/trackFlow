@@ -10,7 +10,21 @@
 ### Tracking applications
 * **Add, edit and delete applications**: Record the company, position, CTC, location, status, date applied, job posting link, key skills, recruiter details and notes. You're asked to confirm before anything is deleted.
 * **Statuses**: Applied, Pending, Scheduled, Interviewing, Offered and Rejected. Each has its own colour, used everywhere in the app.
-* **Hiring stages**: Add up to six stages per application (aptitude test, online assessment, assignment, interview, managerial interview, HR round), each with a status and a date. A timeline shows your progress, for example "2/6 stages".
+* **Hiring stages**: Add up to six stages per application (aptitude test, online assessment, assignment, interview, managerial interview, HR round), each with a status, a date and an optional time. A timeline shows your progress, for example "2/6 stages".
+
+### Add to calendar
+Put interviews and other hiring stages on your calendar, from a computer or a phone.
+
+* **Three options for every event**:
+  * **Google**: opens Google Calendar, or the Google Calendar app on a phone.
+  * **Outlook**: opens Outlook on the web (Outlook.com / Microsoft 365).
+  * **Apple / .ics**: downloads a calendar file for Apple Calendar on Mac and iPhone, Outlook desktop, or most Android calendar apps.
+* **Timed or all-day**: A stage with a time becomes a 1-hour event with a reminder 30 minutes before. A stage without a time becomes an all-day event.
+* **Where to find it**:
+  * The 📅 button on any table row or card opens **Add to calendar** for that application. Upcoming stages are listed first, past stages are tucked behind a toggle, and a follow-up reminder is included for applications still waiting on the company. **All upcoming (.ics)** adds every upcoming stage and the follow-up reminder in one file.
+  * A purple **Next** badge (for example "Interview · 10 Dec, 14:30") marks the next stage still to come. Click it to open Add to calendar. On the board, the badge is how you reach it.
+  * Upcoming stages in the hiring-stages timeline have their own calendar buttons.
+* Events include the role, company, stage number, job posting link and recruiter details.
 
 ### Table and Kanban board
 * **Table view**: Every application in one table, with status badges and a link to the job posting.
@@ -74,7 +88,7 @@ trackFlow/src
 ├── Dashboard.jsx             # Main page: header, summary, toolbar, views, popups
 ├── components
 │   ├── design/               # Shared components (Button, Modal, Dropdown, Select, …)
-│   ├── modals/               # Email drafter, confirm, notes and backup-reminder popups
+│   ├── modals/               # Email drafter, calendar, confirm, notes and backup-reminder popups
 │   ├── actionButtons/        # Import / export footer
 │   ├── JobList.jsx           # Table view (cards on small screens)
 │   ├── JobBoard.jsx          # Kanban board view
@@ -84,6 +98,7 @@ trackFlow/src
 │   └── Charts.jsx            # Insights charts (loaded on demand)
 └── utils
     ├── jobs.js               # Statuses, data conversion, import checks, follow-up rules, export
+    ├── calendar.js           # Calendar events, Google / Outlook links and .ics export
     ├── emailTemplates.js     # Application and follow-up email templates
     ├── emailProfile.js       # Default signature details for the drafter
     └── Functions.js          # Sorting helpers

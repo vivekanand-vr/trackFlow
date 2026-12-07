@@ -1,8 +1,9 @@
-import { FiEdit2, FiMail, FiExternalLink, FiClock, FiTrash2, FiFileText } from "react-icons/fi";
+import { FiEdit2, FiMail, FiExternalLink, FiClock, FiTrash2, FiFileText, FiCalendar } from "react-icons/fi";
 import { HiringStagesCell } from './HiringStages';
 import StatusBadge from './design/StatusBadge';
 import Button from './design/Button';
 import { formatDate, getFollowUpDays } from '../utils/jobs';
+import { getNextStage, STAGE_LABELS, formatStageWhen } from '../utils/calendar';
 
 export const FollowUpBadge = ({ job }) => {
   const days = getFollowUpDays(job);
@@ -14,6 +15,25 @@ export const FollowUpBadge = ({ job }) => {
     >
       <FiClock className="h-3 w-3" /> Follow up · {days}d
     </span>
+  );
+};
+
+// The next stage still to happen. Clicking it opens "Add to calendar".
+export const NextStageBadge = ({ job, onClick }) => {
+  const next = getNextStage(job);
+  if (!next) return null;
+  const when = formatStageWhen(next).replace(/ \d{4}/, '');
+  const label = `${STAGE_LABELS[next.type] || 'Stage'} · ${when}`;
+  return (
+    <button
+      type="button"
+      onClick={() => onClick?.(job)}
+      disabled={!onClick}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-inset ring-violet-600/20 enabled:hover:bg-violet-100"
+      title={`Next: ${label}. Add it to your calendar`}
+    >
+      <FiCalendar className="h-3 w-3" /> {label}
+    </button>
   );
 };
 
@@ -42,8 +62,13 @@ export const SkillChips = ({ skills }) => (
   </div>
 );
 
-export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes }) => (
+export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes, onAddToCalendar }) => (
   <div className="flex items-center">
+    {onAddToCalendar && (
+      <Button variant="ghost" size="icon" onClick={() => onAddToCalendar(job)} title="Add to calendar" aria-label="Add to calendar">
+        <FiCalendar className="h-4 w-4" />
+      </Button>
+    )}
     {onViewNotes && job.notes && (
       <Button variant="ghost" size="icon" onClick={() => onViewNotes(job)} title="View note" aria-label="View note">
         <FiFileText className="h-4 w-4" />
@@ -61,7 +86,8 @@ export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes 
   </div>
 );
 
-const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, ...actions }) => (
+// On the board (showStatus false) cards are narrow, so the calendar lives on the "Next" badge only.
+const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, onAddToCalendar, ...actions }) => (
   <article
     draggable={draggable}
     onDragStart={onDragStart}
@@ -86,8 +112,9 @@ const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, ...ac
       ))}
     </p>
 
-    {(job.keySkills.length > 0 || getFollowUpDays(job) !== null) && (
+    {(job.keySkills.length > 0 || getFollowUpDays(job) !== null || getNextStage(job)) && (
       <div className="mt-2.5 flex flex-wrap items-center gap-1">
+        <NextStageBadge job={job} onClick={onAddToCalendar} />
         <FollowUpBadge job={job} />
         <SkillChips skills={job.keySkills} />
       </div>
@@ -100,8 +127,8 @@ const JobCard = ({ job, showStatus = true, draggable = false, onDragStart, ...ac
     )}
 
     <div className="-mx-1.5 -mb-1.5 mt-3 flex items-center justify-between border-t border-zinc-100 pt-1.5">
-      <HiringStagesCell stages={job.hiringStages} compact={!showStatus} />
-      <JobActions job={job} {...actions} />
+      <HiringStagesCell job={job} compact={!showStatus} />
+      <JobActions job={job} {...actions} onAddToCalendar={showStatus ? onAddToCalendar : undefined} />
     </div>
   </article>
 );

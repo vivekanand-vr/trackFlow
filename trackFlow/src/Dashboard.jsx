@@ -12,6 +12,7 @@ import EmptyState from './components/EmptyState';
 import ExportImportData from './components/actionButtons/ExportImportData';
 import NotificationModal from './components/modals/NotificationModal';
 import EmailDrafterModal from './components/modals/EmailDrafterModal';
+import CalendarModal from './components/modals/CalendarModal';
 import ConfirmModal from './components/modals/ConfirmModal';
 import { sortJobsByCtcAsc, sortJobsByCtcDes, sortJobsByDateAsc, sortJobsByDateDes } from './utils/Functions';
 import {
@@ -73,6 +74,7 @@ function Dashboard() {
   // undefined = closed, null = blank draft, job object = draft prefilled from that job
   const [emailJob, setEmailJob] = useState(undefined);
   const [jobToDelete, setJobToDelete] = useState(null);
+  const [calendarJob, setCalendarJob] = useState(null);
 
   useEffect(() => { localStorage.setItem('jobs', JSON.stringify(jobs)); }, [jobs]);
   useEffect(() => { localStorage.setItem(VIEW_KEY, view); }, [view]);
@@ -119,7 +121,7 @@ function Dashboard() {
       matchesQuery(job, query)
     )
   );
-  const actions = { onDraftEmail: setEmailJob, onUpdate: openForm, onDelete: setJobToDelete };
+  const actions = { onDraftEmail: setEmailJob, onUpdate: openForm, onDelete: setJobToDelete, onAddToCalendar: setCalendarJob };
 
   const summary = {
     total: jobs.length,
@@ -287,6 +289,10 @@ function Dashboard() {
         <Suspense fallback={null}>
           <Charts data={jobs} onClose={() => setShowStats(false)} />
         </Suspense>
+      )}
+
+      {calendarJob && (
+        <CalendarModal job={calendarJob} onClose={() => setCalendarJob(null)} onEdit={openForm} />
       )}
 
       {emailJob !== undefined && (

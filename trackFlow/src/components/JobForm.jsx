@@ -104,7 +104,7 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
             stages={jobData.hiringStages}
             maxStages={MAX_STAGES}
             onChange={setStages}
-            onAddStage={() => setStages([...jobData.hiringStages, { type: '', status: '', date: '' }])}
+            onAddStage={() => setStages([...jobData.hiringStages, { type: '', status: '', date: '', time: '' }])}
             onRemoveStage={(index) => setStages(jobData.hiringStages.filter((_, i) => i !== index))}
           />
         </Section>
