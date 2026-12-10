@@ -1,4 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
+import { downloadJson } from './download';
+import { extractProfiles } from './profiles';
+
+export const EXPORT_FILE_TYPE = 'trackflow-export';
 
 // Ordered as a pipeline; this is also the column order on the board.
 export const JOB_STATUSES = ['Applied', 'Pending', 'Scheduled', 'Interviewing', 'Offered', 'Rejected'];
@@ -73,25 +77,37 @@ export const loadJobs = () => {
   }
 };
 
-// Parse and validate the contents of an imported JSON file. Throws an Error with a
-// readable message if the file isn't a TrackFlow export.
-export const parseImportedJobs = (text) => {
+const validateJobs = (list) => {
+  const invalid = list.findIndex(
+    (job) => !job || typeof job !== 'object' || typeof job.company !== 'string' || typeof job.position !== 'string'
+  );
+  if (invalid !== -1) {
+    throw new Error(`Entry ${invalid + 1} is missing a company or position.`);
+  }
+  return list.map(normalizeJob);
+};
+
+// Parse and validate an imported JSON file. Accepts:
+//   • a full export: { jobs, sender, pitchProfiles }
+//   • an older export: a plain list of jobs
+//   • a profiles file: { sender, pitchProfiles }
+// Returns { jobs: [...] | null, profiles: { sender, pitchProfiles } | null }.
+// Throws an Error with a readable message if the file isn't a TrackFlow file.
+export const parseImportFile = (text) => {
   let data;
   try {
     data = JSON.parse(text);
   } catch {
     throw new Error("This file isn't valid JSON.");
   }
-  if (!Array.isArray(data)) {
-    throw new Error('Expected a list of job applications, as created by Export Data.');
+  if (Array.isArray(data)) return { jobs: validateJobs(data), profiles: null };
+
+  const jobs = data && Array.isArray(data.jobs) ? validateJobs(data.jobs) : null;
+  const profiles = extractProfiles(data);
+  if (!jobs && !profiles) {
+    throw new Error('Expected a TrackFlow export or profiles file.');
   }
-  const invalid = data.findIndex(
-    (job) => !job || typeof job !== 'object' || typeof job.company !== 'string' || typeof job.position !== 'string'
-  );
-  if (invalid !== -1) {
-    throw new Error(`Entry ${invalid + 1} is missing a company or position.`);
-  }
-  return data.map(normalizeJob);
+  return { jobs, profiles };
 };
 
 // Imported jobs replace existing ones with the same id; everything else is kept.
@@ -165,16 +181,9 @@ export const BACKUP_REMINDER_DAYS = 7;
 
 export const getLastExportAt = () => localStorage.getItem(LAST_EXPORT_KEY);
 
-// Download all jobs as JSON and remember when, for the backup reminder.
-export const exportJobs = (jobs) => {
-  const blob = new Blob([JSON.stringify(jobs, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `job-data-${todayISO()}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-
+// Download everything (applications and email profiles) and remember when, for the backup reminder.
+export const exportData = ({ jobs, sender, pitchProfiles }) => {
+  downloadJson({ type: EXPORT_FILE_TYPE, version: 2, jobs, sender, pitchProfiles }, `trackflow-${todayISO()}.json`);
   const exportedAt = new Date().toISOString();
   localStorage.setItem(LAST_EXPORT_KEY, exportedAt);
   return exportedAt;

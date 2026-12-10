@@ -50,14 +50,28 @@ Write recruiter emails and referral requests you can copy and send yourself. Ope
 * **Two kinds of email**, for either recipient:
   * **Application**: the first email. For a recruiter it's a cold application; for a referral it's the referral request.
   * **Follow-up**: a short check-in. For a recruiter it mentions when you applied; for a referral it's a gentle nudge about your earlier request. It opens by default for applications that are due a follow-up.
-* **Three role focuses**: Backend (Java / Node.js), Frontend (React / Next.js) and Full Stack. Each one highlights different experience. When opened from an application, the drafter picks a focus based on the position and key skills.
-* **Inputs**: position, company, job link, recruiter name and email, notice period, experience, portfolio, and optional signature details (name, phone, LinkedIn, GitHub).
+* **Pitch profile dropdown**: Pick which of your pitch profiles (see [Email profile](#email-profile)) the email is written from. When opened from an application, the drafter picks the profile whose keywords best match the position and key skills.
+* **Inputs**: position, company, job link, recruiter name and email, notice period and experience. The last two are saved to your details.
 * **Edit before sending**: The subject and body can be edited by hand. **Reset** brings back the generated text.
 * **Sending**: Copy the subject, body or whole email, or open a pre-filled draft in **Gmail** or your **mail app**.
 * **Mark as followed up**: Resets an application's follow-up reminder.
-* Your signature details are saved in this browser only, never in the code.
+* **Placeholder check**: If an email still contains **[bracketed]** placeholder text, the drafter warns you before you send it.
 
-> The email templates are written around the repository owner's own experience. To use your own, edit [`emailTemplates.js`](trackFlow/src/utils/emailTemplates.js) for the wording and highlights, and [`emailProfile.js`](trackFlow/src/utils/emailProfile.js) for the default name and links.
+### Email profile
+Everything personal in the emails comes from your profile, so anyone can use TrackFlow without touching the code. Open it with **Profile** in the header, or from the drafter. Until a profile is set up, the drafter shows a short two-step guide.
+
+* **Your details**: name, phone, experience, notice period, portfolio, LinkedIn and GitHub. Used in every email's introduction and signature.
+* **Pitch profiles**: one per kind of role you apply for, for example "Backend" and "Frontend". Each has:
+  * a **name**, a **default job title** and a **subject tag** (e.g. "Java & Node.js", which reads "3+ years Java & Node.js" in the subject)
+  * an **introduction**, where `{experience}` is replaced with your experience
+  * up to five **highlights** (referral emails use the first three)
+  * a one-line **follow-up summary**
+  * **keywords** used to pick the profile automatically for a job
+* **Templates**: Start a new profile from **Blank**, **Backend**, **Frontend** or **Full Stack**. Templates use **[bracketed]** placeholders, and you're warned until they're all replaced.
+* **Live preview**: See the application and follow-up email for a sample job while you edit.
+* **Duplicate, delete, import and export**: Share or back up profiles as a `.json` file. Profiles are also included in the main **Export**.
+
+The email wording itself (greetings, structure, sign-off) lives in [`emailTemplates.js`](trackFlow/src/utils/emailTemplates.js) and is the same for everyone.
 
 ### Insights
 * **Summary strip**: Total applications, active applications, interviews, offers and follow-ups due.
@@ -65,7 +79,7 @@ Write recruiter emails and referral requests you can copy and send yourself. Ope
 
 ### Your data
 * **Saved automatically** in the browser's local storage.
-* **Export** everything to a dated `.json` file. **Import** a file back in and choose to **Merge** (keep current applications and update any with the same ID) or **Replace** them all. Invalid files show an error message and change nothing.
+* **Export** your applications, your details and your pitch profiles to one dated `.json` file. **Import** a file back in and choose to **Merge** (keep what you have and update anything with the same ID; your details are only filled in if they're empty) or **Replace** everything. Import also accepts profiles-only files. Invalid files show an error message and change nothing.
 * **Backup reminder**: If you haven't exported in 7+ days, the app reminds you when it opens. The footer always shows when you last exported.
 * **Older data still works**: Exports from earlier versions are converted automatically. Recruiter details stored as one combined field are split into name and contact, and the retired **Paused** status becomes **Pending**.
 
@@ -89,6 +103,7 @@ trackFlow/src
 ├── components
 │   ├── design/               # Shared components (Button, Modal, Dropdown, Select, …)
 │   ├── modals/               # Email drafter, calendar, confirm, notes and backup-reminder popups
+│   ├── profile/              # Email profile: your details, pitch profile editor, shared state
 │   ├── actionButtons/        # Import / export footer
 │   ├── JobList.jsx           # Table view (cards on small screens)
 │   ├── JobBoard.jsx          # Kanban board view
@@ -99,8 +114,9 @@ trackFlow/src
 └── utils
     ├── jobs.js               # Statuses, data conversion, import checks, follow-up rules, export
     ├── calendar.js           # Calendar events, Google / Outlook links and .ics export
-    ├── emailTemplates.js     # Application and follow-up email templates
-    ├── emailProfile.js       # Default signature details for the drafter
+    ├── emailTemplates.js     # Email wording for recruiter and referral emails
+    ├── profiles.js           # Your details and pitch profiles: storage, templates, matching
+    ├── profilesContext.js    # useProfiles() hook
     └── Functions.js          # Sorting helpers
 ```
 
