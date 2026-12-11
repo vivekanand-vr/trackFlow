@@ -1,7 +1,12 @@
 import Dashboard from './Dashboard';
+import ProfilesProvider from './components/profile/ProfilesProvider';
 
 function App() {
-  return <Dashboard />;
+  return (
+    <ProfilesProvider>
+      <Dashboard />
+    </ProfilesProvider>
+  );
 }
 
 export default App;

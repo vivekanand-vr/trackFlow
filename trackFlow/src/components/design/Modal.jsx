@@ -11,6 +11,10 @@ const SIZES = {
   '2xl': 'sm:max-w-6xl',
 };
 
+// Open modals, oldest first. Only the topmost one reacts to Escape, so a modal opened
+// on top of another (e.g. profiles over the email drafter) closes on its own.
+const openModals = [];
+
 // Shared dialog shell: a bottom sheet on phones and a centred dialog from `sm` up.
 const Modal = ({ title, description, size = 'md', onClose, headerActions, footer, children }) => {
   // Keep the latest onClose without re-running the effect (callers often pass inline functions).
@@ -18,12 +22,17 @@ const Modal = ({ title, description, size = 'md', onClose, headerActions, footer
   useEffect(() => { onCloseRef.current = onClose; });
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onCloseRef.current();
+    const token = {};
+    openModals.push(token);
+    const onKey = (e) => {
+      if (e.key === 'Escape' && openModals[openModals.length - 1] === token) onCloseRef.current();
+    };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      openModals.splice(openModals.indexOf(token), 1);
       document.body.style.overflow = previousOverflow;
     };
   }, []);

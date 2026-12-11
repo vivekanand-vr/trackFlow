@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import {
-  FiSearch, FiX, FiClock, FiList, FiColumns, FiPlus, FiMail, FiBarChart2, FiBriefcase, FiFilter, FiArrowDown,
+  FiSearch, FiX, FiClock, FiList, FiColumns, FiPlus, FiMail, FiBarChart2, FiBriefcase, FiFilter, FiArrowDown, FiUser,
 } from 'react-icons/fi';
 import Button from './components/design/Button';
 import Dropdown from './components/design/Dropdown';
@@ -13,10 +13,12 @@ import ExportImportData from './components/actionButtons/ExportImportData';
 import NotificationModal from './components/modals/NotificationModal';
 import EmailDrafterModal from './components/modals/EmailDrafterModal';
 import CalendarModal from './components/modals/CalendarModal';
+import ProfileModal from './components/profile/ProfileModal';
+import { useProfiles } from './utils/profilesContext';
 import ConfirmModal from './components/modals/ConfirmModal';
 import { sortJobsByCtcAsc, sortJobsByCtcDes, sortJobsByDateAsc, sortJobsByDateDes } from './utils/Functions';
 import {
-  loadJobs, matchesQuery, needsFollowUp, exportJobs, getLastExportAt, daysSince,
+  loadJobs, matchesQuery, needsFollowUp, exportData, getLastExportAt, daysSince,
   BACKUP_REMINDER_DAYS, JOB_STATUSES, STATUS_STYLES,
 } from './utils/jobs';
 
@@ -75,6 +77,8 @@ function Dashboard() {
   const [emailJob, setEmailJob] = useState(undefined);
   const [jobToDelete, setJobToDelete] = useState(null);
   const [calendarJob, setCalendarJob] = useState(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const { sender, pitches } = useProfiles();
 
   useEffect(() => { localStorage.setItem('jobs', JSON.stringify(jobs)); }, [jobs]);
   useEffect(() => { localStorage.setItem(VIEW_KEY, view); }, [view]);
@@ -102,7 +106,7 @@ function Dashboard() {
   };
 
   const handleExportFromReminder = () => {
-    setLastExportAt(exportJobs(jobs));
+    setLastExportAt(exportData({ jobs, sender, pitchProfiles: pitches }));
     setShowBackupReminder(false);
   };
 
@@ -145,6 +149,10 @@ function Dashboard() {
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <Button onClick={() => setShowProfile(true)} aria-label="Email profile" title="Email profile: your details and pitch profiles">
+              <FiUser className="h-4 w-4" />
+              <span className="hidden md:inline">Profile</span>
+            </Button>
             <Button onClick={() => setEmailJob(null)} aria-label="Draft email">
               <FiMail className="h-4 w-4" />
               <span className="hidden sm:inline">Draft email</span>
@@ -290,6 +298,8 @@ function Dashboard() {
           <Charts data={jobs} onClose={() => setShowStats(false)} />
         </Suspense>
       )}
+
+      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
 
       {calendarJob && (
         <CalendarModal job={calendarJob} onClose={() => setCalendarJob(null)} onEdit={openForm} />

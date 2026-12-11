@@ -1,56 +1,15 @@
-// Cold-email templates for recruiters / hiring managers.
-// Each template returns plain text so it pastes cleanly into Gmail, Outlook or LinkedIn.
+// Email templates for recruiters and referral contacts.
+//
+// The wording here is the same for everyone. What's personal comes from two places:
+//   • sender: your name, links, experience and notice period (Profile → Your details)
+//   • pitch: the intro, highlights and summary for a kind of role (Profile → Pitch profiles)
+// Every template returns plain text so it pastes cleanly into Gmail, Outlook or LinkedIn.
 
-export const TEMPLATES = {
-  backend: {
-    label: 'Backend (Java / Node.js)',
-    defaultRole: 'Backend Engineer',
-    subjectTag: 'Java & Node.js',
-    followUpPitch: (exp) =>
-      `As a quick reminder, I'm a backend engineer with ${exp} of experience in Java (Spring Boot) and Node.js, most recently building Kafka-based event-driven systems and multi-tenant access control.`,
-    intro: (exp) =>
-      `I'm a backend-focused software engineer with ${exp} of experience building production services in Java (Spring Boot) and Node.js, with hands-on work in Apache Kafka, Redis, Elasticsearch and SQL/NoSQL databases.`,
-    highlights: [
-      'Designed an event-driven architecture at Indpro with Apache Kafka, Redis and WebSockets. It decoupled notifications and audit logging, and it powers real-time messaging, live analytics dashboards and an Elasticsearch-ranked job feed.',
-      'Re-engineered authorisation and multi-tenant data isolation for a job portal backend. I moved every REST controller to a unified permission-based access model and closed cross-tenant data leaks, backed by 3,750+ lines of permission tests.',
-      'Built LLM-powered product features in production, including AI CV parsing with career-gap detection.',
-      'Built WheelShift Pro, a Spring Boot, MySQL, Kafka and Redis platform with fine-grained RBAC, a templated notification system and an AI lead-scoring service.',
-    ],
-  },
+import { EXPERIENCE_TOKEN } from './profiles';
 
-  frontend: {
-    label: 'Frontend (React / Next.js)',
-    defaultRole: 'Frontend Engineer',
-    subjectTag: 'React & Next.js',
-    followUpPitch: (exp) =>
-      `As a quick reminder, I'm a frontend engineer with ${exp} of experience in React, Next.js and TypeScript, most recently building a large banking frontend with TanStack Query and Zustand.`,
-    intro: (exp) =>
-      `I'm a frontend-focused engineer with ${exp} of experience building production web apps in React, Next.js and TypeScript. My focus is scalable architecture, reusable component systems and performance.`,
-    highlights: [
-      'Built the TRACE banking platform frontend at Zethic Technologies on a feature-based architecture, with large dynamic forms, reusable custom hooks and role-based route guards.',
-      'Introduced TanStack Query and Zustand and built a shared component library (shimmer loaders, timelines, dynamic inputs), which reduced code redundancy by 40% and sped up feature delivery by 25%.',
-      'Owned delivery of the AI coaching platform end to end, building the member app, an admin content studio and a 30-day programme engine.',
-      "Migrated freelance clients' legacy static sites to React, cutting load times by 40% and improving SEO.",
-      'Built Stack Circle, a Next.js + TypeScript discussion platform with threaded comments, real-time notifications and a reputation system.',
-    ],
-  },
-
-  fullstack: {
-    label: 'Full Stack',
-    defaultRole: 'Full Stack Engineer',
-    subjectTag: 'Full Stack (React, Java, Node.js)',
-    followUpPitch: (exp) =>
-      `As a quick reminder, I'm a full stack engineer with ${exp} of experience across React/Next.js and Java/Node.js, most recently owning delivery of an AI coaching platform end to end.`,
-    intro: (exp) =>
-      `I'm a full stack engineer with ${exp} of experience shipping products end to end, from React and Next.js frontends to Java (Spring Boot) and Node.js services backed by Kafka, Redis and SQL/NoSQL databases.`,
-    highlights: [
-      'Owned delivery of the AI coaching platform end to end, building the member app, an admin content studio and a 30-day programme engine.',
-      'Designed an event-driven backend with Apache Kafka, Redis and WebSockets that powers real-time messaging, live analytics dashboards and an Elasticsearch-ranked job feed.',
-      'Built LLM-powered features across two platforms, including AI CV parsing with career-gap detection and a voice and text AI coach with crisis guardrails.',
-      'Built the Edge admin dashboard on the MERN stack at E1 Consulting, integrating Workday APIs to sync employee data and automate workflows, and optimized SQL queries to cut API response times by 12%.',
-    ],
-  },
-};
+// Missing details become [bracketed] placeholders, which the drafter warns about before sending.
+const MISSING_EXPERIENCE = '[years of experience]';
+const MISSING_NAME = '[Your name]';
 
 const isImmediate = (notice) => /immediate/i.test(notice || '');
 
@@ -68,13 +27,31 @@ const noticeShort = (notice) => {
 
 const firstName = (name) => (name || '').trim().split(/\s+/)[0] || '';
 
-const buildSignature = (profile, includeLinks) => [
+const experienceOf = (sender) => sender.experience?.trim() || MISSING_EXPERIENCE;
+
+// Replace {experience} in a pitch's text with the sender's experience.
+const fill = (text, sender) => (text || '').split(EXPERIENCE_TOKEN).join(experienceOf(sender)).trim();
+
+// "As a quick reminder, I'm a backend engineer…" from the pitch summary.
+const reminderLine = (pitch, sender) => {
+  const summary = fill(pitch.summary, sender);
+  if (!summary) return '';
+  const keepCase = /^I\b|^I'/.test(summary);
+  return `As a quick reminder, ${keepCase ? summary : summary.charAt(0).toLowerCase() + summary.slice(1)}`;
+};
+
+const bulletList = (items) => items.filter(h => h.trim()).map((h) => `• ${h.trim()}`).join('\n');
+
+const buildSignature = (sender, includeLinks) => [
   'Best regards,',
-  profile.name,
-  profile.phone?.trim(),
-  includeLinks && profile.linkedin?.trim() ? `LinkedIn: ${profile.linkedin.trim()}` : '',
-  includeLinks && profile.github?.trim() ? `GitHub: ${profile.github.trim()}` : '',
+  sender.name?.trim() || MISSING_NAME,
+  sender.phone?.trim(),
+  includeLinks && sender.linkedin?.trim() ? `LinkedIn: ${sender.linkedin.trim()}` : '',
+  includeLinks && sender.github?.trim() ? `GitHub: ${sender.github.trim()}` : '',
 ].filter(Boolean).join('\n');
+
+const portfolioSentence = (sender) =>
+  sender.portfolio?.trim() ? `You can see more of my work at ${sender.portfolio.trim()}.` : '';
 
 // '2026-12-04' -> '4 December 2026'
 const longDate = (value) => {
@@ -84,29 +61,33 @@ const longDate = (value) => {
     .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
+const roleOf = (position, pitch) => position?.trim() || pitch.defaultRole?.trim() || '[job title]';
+
+// ---------- Recruiter emails ----------
+
 export const generateEmail = ({
-  template = 'fullstack',
+  pitch,
+  sender,
   position,
   company,
   jobLink,
   recruiterName,
-  profile,
   mentionResume = true,
   includeLinks = true,
 }) => {
-  const t = TEMPLATES[template] || TEMPLATES.fullstack;
-  const role = position?.trim() || t.defaultRole;
+  const role = roleOf(position, pitch);
   const org = company?.trim();
-  const exp = profile.experience?.trim() || '2+ years';
   const greetingName = firstName(recruiterName);
 
   // Subject
-  const subjectParts = [
+  const experienceTag = sender.experience?.trim()
+    ? `${sender.experience.trim()} ${pitch.subjectTag?.trim() || 'experience'}`
+    : pitch.subjectTag?.trim();
+  const subject = [
     `Application for ${role}${org ? ` at ${org}` : ''}`,
-    `${exp} ${t.subjectTag}`,
-    noticeShort(profile.noticePeriod),
-  ].filter(Boolean);
-  const subject = subjectParts.join(' | ');
+    experienceTag,
+    noticeShort(sender.noticePeriod),
+  ].filter(Boolean).join(' | ');
 
   // Body
   const roleRef = `the ${role} role${org ? ` at ${org}` : ''}`;
@@ -115,21 +96,21 @@ export const generateEmail = ({
     : `I'm reaching out to express my interest in ${roleRef}.`;
 
   const logistics = [
-    noticeSentence(profile.noticePeriod),
+    noticeSentence(sender.noticePeriod),
     mentionResume ? "I've attached my resume for your reference." : '',
-    profile.portfolio?.trim() ? `You can see more of my work at ${profile.portfolio.trim()}.` : '',
+    portfolioSentence(sender),
   ].filter(Boolean).join(' ');
 
-  const signature = buildSignature(profile, includeLinks);
+  const highlights = bulletList(pitch.highlights);
 
   const body = [
     `Hi ${greetingName || 'Hiring Team'},`,
-    `${opening} ${t.intro(exp)}`,
-    'A few highlights from my recent work:',
-    t.highlights.map((h) => `• ${h}`).join('\n'),
+    [opening, fill(pitch.intro, sender)].filter(Boolean).join(' '),
+    highlights && 'A few highlights from my recent work:',
+    highlights,
     logistics,
     "Would you be open to a short call this week to discuss the role? I'm happy to work around your schedule.",
-    signature,
+    buildSignature(sender, includeLinks),
   ].filter(Boolean).join('\n\n');
 
   return { subject, body };
@@ -137,19 +118,17 @@ export const generateEmail = ({
 
 // A short nudge for an application that has gone quiet.
 export const generateFollowUpEmail = ({
-  template = 'fullstack',
+  pitch,
+  sender,
   position,
   company,
   jobLink,
   recruiterName,
   appliedOn,
-  profile,
   includeLinks = true,
 }) => {
-  const t = TEMPLATES[template] || TEMPLATES.fullstack;
-  const role = position?.trim() || t.defaultRole;
+  const role = roleOf(position, pitch);
   const org = company?.trim();
-  const exp = profile.experience?.trim() || '2+ years';
   const greetingName = firstName(recruiterName);
   const applied = longDate(appliedOn);
 
@@ -164,10 +143,10 @@ export const generateFollowUpEmail = ({
   const body = [
     `Hi ${greetingName || 'Hiring Team'},`,
     opening,
-    `${t.followUpPitch(exp)} I'm still very interested in the role and confident I could contribute quickly.`,
-    [noticeSentence(profile.noticePeriod), "I'm happy to share anything else you need or to jump on a short call."].filter(Boolean).join(' '),
+    [reminderLine(pitch, sender), "I'm still very interested in the role and confident I could contribute quickly."].filter(Boolean).join(' '),
+    [noticeSentence(sender.noticePeriod), "I'm happy to share anything else you need or to jump on a short call."].filter(Boolean).join(' '),
     'Thank you for your time, and I look forward to hearing from you.',
-    buildSignature(profile, includeLinks),
+    buildSignature(sender, includeLinks),
   ].join('\n\n');
 
   return { subject, body };
@@ -189,61 +168,61 @@ const referralOpener = (relationship, org) => {
 };
 
 export const generateReferralEmail = ({
-  template = 'fullstack',
+  pitch,
+  sender,
   position,
   company,
   jobLink,
   jobId,
   recruiterName,
   relationship,
-  profile,
   mentionResume = true,
   includeLinks = true,
 }) => {
-  const t = TEMPLATES[template] || TEMPLATES.fullstack;
-  const role = position?.trim() || t.defaultRole;
+  const role = roleOf(position, pitch);
   const org = company?.trim();
-  const exp = profile.experience?.trim() || '2+ years';
   const greetingName = firstName(recruiterName);
 
   const subject = `Referral request: ${role}${org ? ` at ${org}` : ''}${jobId?.trim() ? ` (Job ID: ${jobId.trim()})` : ''}`;
 
   const logistics = [
-    noticeSentence(profile.noticePeriod),
+    noticeSentence(sender.noticePeriod),
     mentionResume
       ? "I've attached my resume, and I'm happy to send anything else the referral form needs, or a short summary you can paste in."
       : "I'm happy to send my resume and anything else the referral form needs, or a short summary you can paste in.",
-    profile.portfolio?.trim() ? `You can see more of my work at ${profile.portfolio.trim()}.` : '',
+    portfolioSentence(sender),
   ].filter(Boolean).join(' ');
+
+  // Referral requests stay short: the top three highlights only.
+  const highlights = bulletList(pitch.highlights.slice(0, 3));
+  const intro = fill(pitch.intro, sender);
 
   const body = [
     `Hi ${greetingName || 'there'},`,
     `${referralOpener(relationship, org)} I'm applying for ${roleReference({ role, org, jobLink, jobId })} and would be very grateful if you'd consider referring me.`,
-    `${t.intro(exp)} A few things relevant to the role:`,
-    t.highlights.slice(0, 3).map((h) => `• ${h}`).join('\n'),
+    highlights ? [intro, 'A few things relevant to the role:'].filter(Boolean).join(' ') : intro,
+    highlights,
     logistics,
     "I completely understand if it isn't possible. Either way, thank you for your time.",
-    buildSignature(profile, includeLinks),
-  ].join('\n\n');
+    buildSignature(sender, includeLinks),
+  ].filter(Boolean).join('\n\n');
 
   return { subject, body };
 };
 
 // A gentle nudge to a contact who hasn't replied to a referral request.
 export const generateReferralFollowUpEmail = ({
-  template = 'fullstack',
+  pitch,
+  sender,
   position,
   company,
   jobLink,
   jobId,
   recruiterName,
-  profile,
   includeLinks = true,
 }) => {
-  const t = TEMPLATES[template] || TEMPLATES.fullstack;
-  const role = position?.trim() || t.defaultRole;
+  const role = roleOf(position, pitch);
   const org = company?.trim();
-  const exp = profile.experience?.trim() || '2+ years';
   const greetingName = firstName(recruiterName);
 
   const subject = `Following up: referral for ${role}${org ? ` at ${org}` : ''}`;
@@ -251,24 +230,16 @@ export const generateReferralFollowUpEmail = ({
   const body = [
     `Hi ${greetingName || 'there'},`,
     `I wanted to gently follow up on my earlier message about a referral for ${roleReference({ role, org, jobLink, jobId })}. I know you're busy, so no worries if now isn't a good time.`,
-    `${t.followUpPitch(exp)} If it helps, I can resend my resume or write a short summary you can paste straight into the referral form.`,
+    [reminderLine(pitch, sender), 'If it helps, I can resend my resume or write a short summary you can paste straight into the referral form.'].filter(Boolean).join(' '),
     'Thanks again for considering it.',
-    buildSignature(profile, includeLinks),
+    buildSignature(sender, includeLinks),
   ].join('\n\n');
 
   return { subject, body };
 };
 
-// Pick a sensible default template from a tracked job's position and key skills.
-export const suggestTemplate = (job) => {
-  if (!job) return 'fullstack';
-  const text = `${job.position || ''} ${(job.keySkills || []).join(' ')}`.toLowerCase();
-  if (/full[\s-]?stack|mern|mean/.test(text)) return 'fullstack';
-
-  const frontend = /react|next|front[\s-]?end|\bui\b|angular|vue|tailwind|typescript/.test(text);
-  const backend = /java|spring|node|back[\s-]?end|kafka|microservice|express|api|sql/.test(text);
-
-  if (frontend && !backend) return 'frontend';
-  if (backend && !frontend) return 'backend';
-  return 'fullstack';
+// One generator per recipient × email type.
+export const GENERATORS = {
+  recruiter: { application: generateEmail, followup: generateFollowUpEmail },
+  referral: { application: generateReferralEmail, followup: generateReferralFollowUpEmail },
 };

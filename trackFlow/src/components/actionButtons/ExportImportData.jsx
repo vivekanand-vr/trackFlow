@@ -2,23 +2,37 @@ import { useRef, useState } from 'react';
 import { FiDownload, FiUpload, FiX, FiHardDrive } from 'react-icons/fi';
 import Button from "../design/Button";
 import ConfirmModal from '../modals/ConfirmModal';
-import { parseImportedJobs, mergeJobs, exportJobs, daysSince, relativeDays, BACKUP_REMINDER_DAYS } from '../../utils/jobs';
+import { parseImportFile, mergeJobs, exportData, daysSince, relativeDays, BACKUP_REMINDER_DAYS } from '../../utils/jobs';
+import { useProfiles } from '../../utils/profilesContext';
 
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// Footer with backup status and Import / Export. Exports include applications and email
+// profiles; imports accept full exports, older job-only exports and profiles-only files.
 function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
+  const { sender, pitches, importProfiles } = useProfiles();
   const fileInputRef = useRef(null);
-  const [pendingImport, setPendingImport] = useState(null);
+  const [pendingImport, setPendingImport] = useState(null); // { jobs, profiles }
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
 
   const exportDays = daysSince(lastExportAt);
   const isStale = jobs.length > 0 && (exportDays === null || exportDays >= BACKUP_REMINDER_DAYS);
+  const hasData = jobs.length > 0 || pitches.length > 0;
 
-  const applyImport = (nextJobs, count) => {
-    setJobs(nextJobs);
+  const describe = ({ jobs: importedJobs, profiles }) => [
+    importedJobs && plural(importedJobs.length, 'application'),
+    profiles && profiles.pitchProfiles.length > 0 && plural(profiles.pitchProfiles.length, 'pitch profile'),
+    profiles?.sender && 'your details',
+  ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+
+  const applyImport = (parsed, mode) => {
+    if (parsed.jobs) setJobs(mode === 'replace' ? parsed.jobs : mergeJobs(jobs, parsed.jobs));
+    if (parsed.profiles) importProfiles(parsed.profiles, mode);
     setPendingImport(null);
-    setMessage({ type: 'success', text: `Imported ${count} application${count === 1 ? '' : 's'}.` });
+    setMessage({ type: 'success', text: `Imported ${describe(parsed) || 'nothing new'}.` });
   };
 
-  const importData = (e) => {
+  const importFile = (e) => {
     const file = e.target.files[0];
     // Reset so choosing the same file again still triggers onChange.
     e.target.value = '';
@@ -27,12 +41,11 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const imported = parseImportedJobs(event.target.result);
-        if (jobs.length === 0) {
-          applyImport(imported, imported.length);
-        } else {
-          setPendingImport(imported);
-        }
+        const parsed = parseImportFile(event.target.result);
+        const wouldOverwrite = (parsed.jobs && jobs.length > 0) || (parsed.profiles && pitches.length > 0);
+        // Nothing to overwrite: merge, which also keeps any details you've already filled in.
+        if (wouldOverwrite) setPendingImport(parsed);
+        else applyImport(parsed, 'merge');
       } catch (err) {
         setMessage({ type: 'error', text: `Couldn't import ${file.name}: ${err.message}` });
       }
@@ -40,6 +53,11 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
     reader.onerror = () => setMessage({ type: 'error', text: `Couldn't read ${file.name}.` });
     reader.readAsText(file);
   };
+
+  const existing = [
+    pendingImport?.jobs && jobs.length > 0 && plural(jobs.length, 'application'),
+    pendingImport?.profiles && pitches.length > 0 && plural(pitches.length, 'pitch profile'),
+  ].filter(Boolean).join(' and ');
 
   return (
     <footer className="mt-8 border-t border-zinc-200 pt-5">
@@ -62,12 +80,18 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
           <Button size="sm" onClick={() => fileInputRef.current?.click()} className="flex-1 sm:flex-none">
             <FiUpload className="h-4 w-4" /> Import
           </Button>
-          {jobs.length > 0 && (
-            <Button size="sm" variant={isStale ? 'primary' : 'secondary'} onClick={() => onExported(exportJobs(jobs))} className="flex-1 sm:flex-none">
+          {hasData && (
+            <Button
+              size="sm"
+              variant={isStale ? 'primary' : 'secondary'}
+              onClick={() => onExported(exportData({ jobs, sender, pitchProfiles: pitches }))}
+              title="Download your applications and email profiles"
+              className="flex-1 sm:flex-none"
+            >
               <FiDownload className="h-4 w-4" /> Export
             </Button>
           )}
-          <input ref={fileInputRef} type="file" onChange={importData} className="hidden" accept=".json,application/json" />
+          <input ref={fileInputRef} type="file" onChange={importFile} className="hidden" accept=".json,application/json" />
         </div>
       </div>
 
@@ -87,17 +111,17 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
 
       {pendingImport && (
         <ConfirmModal
-          title={`Import ${pendingImport.length} application${pendingImport.length === 1 ? '' : 's'}?`}
+          title={`Import ${describe(pendingImport)}?`}
           message={
             <div className="space-y-2">
-              <p>You already have {jobs.length} application{jobs.length === 1 ? '' : 's'}.</p>
-              <p><strong className="text-zinc-900">Merge</strong> keeps them and updates any with the same ID.</p>
-              <p><strong className="text-zinc-900">Replace</strong> deletes them and keeps only the imported file.</p>
+              <p>You already have {existing}.</p>
+              <p><strong className="text-zinc-900">Merge</strong> keeps them and updates any with the same ID. Your details are only filled in if they&apos;re empty.</p>
+              <p><strong className="text-zinc-900">Replace</strong> deletes them and keeps only what&apos;s in the file.</p>
             </div>
           }
           actions={[
-            { label: 'Replace', variant: 'danger', onClick: () => applyImport(pendingImport, pendingImport.length) },
-            { label: 'Merge', variant: 'primary', onClick: () => applyImport(mergeJobs(jobs, pendingImport), pendingImport.length) },
+            { label: 'Replace', variant: 'danger', onClick: () => applyImport(pendingImport, 'replace') },
+            { label: 'Merge', variant: 'primary', onClick: () => applyImport(pendingImport, 'merge') },
           ]}
           onCancel={() => setPendingImport(null)}
         />
