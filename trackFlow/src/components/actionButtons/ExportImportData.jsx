@@ -2,15 +2,15 @@ import { useRef, useState } from 'react';
 import { FiDownload, FiUpload, FiX, FiHardDrive } from 'react-icons/fi';
 import Button from "../design/Button";
 import ConfirmModal from '../modals/ConfirmModal';
-import { parseImportFile, mergeJobs, exportData, daysSince, relativeDays, BACKUP_REMINDER_DAYS } from '../../utils/jobs';
+import { parseImportFile, mergeJobs, daysSince, relativeDays, BACKUP_REMINDER_DAYS } from '../../utils/jobs';
 import { useProfiles } from '../../utils/profilesContext';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-// Footer with backup status and Import / Export. Exports include applications and email
-// profiles; imports accept full exports, older job-only exports and profiles-only files.
-function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
-  const { sender, pitches, importProfiles } = useProfiles();
+// Footer with backup status and Import / Export. Exports include applications, email
+// profiles and resumes; imports accept full exports, older job-only exports and profiles-only files.
+function ExportImportData({ jobs, setJobs, lastExportAt, onExport }) {
+  const { pitches, importProfiles } = useProfiles();
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null); // { jobs, profiles }
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
@@ -22,13 +22,19 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
   const describe = ({ jobs: importedJobs, profiles }) => [
     importedJobs && plural(importedJobs.length, 'application'),
     profiles && profiles.pitchProfiles.length > 0 && plural(profiles.pitchProfiles.length, 'pitch profile'),
+    profiles?.resumes?.length > 0 && plural(profiles.resumes.length, 'resume'),
     profiles?.sender && 'your details',
   ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-  const applyImport = (parsed, mode) => {
-    if (parsed.jobs) setJobs(mode === 'replace' ? parsed.jobs : mergeJobs(jobs, parsed.jobs));
-    if (parsed.profiles) importProfiles(parsed.profiles, mode);
+  const applyImport = async (parsed, mode) => {
     setPendingImport(null);
+    if (parsed.jobs) setJobs(mode === 'replace' ? parsed.jobs : mergeJobs(jobs, parsed.jobs));
+    try {
+      if (parsed.profiles) await importProfiles(parsed.profiles, mode);
+    } catch {
+      setMessage({ type: 'error', text: "Everything was imported except the resumes, which couldn't be saved in this browser." });
+      return;
+    }
     setMessage({ type: 'success', text: `Imported ${describe(parsed) || 'nothing new'}.` });
   };
 
@@ -84,8 +90,8 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExported }) {
             <Button
               size="sm"
               variant={isStale ? 'primary' : 'secondary'}
-              onClick={() => onExported(exportData({ jobs, sender, pitchProfiles: pitches }))}
-              title="Download your applications and email profiles"
+              onClick={onExport}
+              title="Download your applications, email profiles and resumes"
               className="flex-1 sm:flex-none"
             >
               <FiDownload className="h-4 w-4" /> Export

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FiPlus, FiTrash2, FiAlertTriangle, FiChevronDown } from 'react-icons/fi';
+import ResumeField from './ResumeField';
 import Field from '../design/Field';
 import Button from '../design/Button';
 import ChipsInput from '../design/ChipsInput';
@@ -77,6 +78,8 @@ const PitchEditor = ({ pitch }) => {
             <input name="subjectTag" value={pitch.subjectTag} onChange={onText} placeholder="Java & Node.js" className={inputClass} />
           </Field>
         </div>
+
+        <ResumeField pitch={pitch} hint="Attached to emails written from this profile. Stored in this browser and included when you export." />
 
         <Field label="Introduction" hint={`One or two sentences about you. ${EXPERIENCE_TOKEN} is replaced with your experience.`}>
           <textarea name="intro" value={pitch.intro} onChange={onText} rows={3} className={inputClass} />

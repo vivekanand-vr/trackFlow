@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FiCopy, FiCheck, FiMail, FiRotateCcw, FiCheckCircle, FiEdit2, FiAlertTriangle, FiUser, FiLayers } from 'react-icons/fi';
+import { FiCopy, FiCheck, FiMail, FiRotateCcw, FiCheckCircle, FiEdit2, FiAlertTriangle, FiUser, FiLayers, FiPaperclip, FiShare2, FiDownload } from 'react-icons/fi';
 import { SiGmail } from 'react-icons/si';
 import Modal from '../design/Modal';
 import Button from '../design/Button';
@@ -8,10 +8,14 @@ import Select from '../design/Select';
 import SegmentedControl from '../design/SegmentedControl';
 import { inputClass } from '../design/styles';
 import ProfileModal from '../profile/ProfileModal';
+import ResumeField from '../profile/ResumeField';
 import { GENERATORS } from '../../utils/emailTemplates';
 import { useProfiles } from '../../utils/profilesContext';
 import { suggestPitch, isSenderReady, NOTICE_PERIOD_OPTIONS, PLACEHOLDER_PATTERN } from '../../utils/profiles';
 import { needsFollowUp, todayISO, formatDate } from '../../utils/jobs';
+import { formatBytes } from '../../utils/resumes';
+import { buildEmailFile } from '../../utils/emailFile';
+import { downloadBlob } from '../../utils/download';
 
 const copyText = async (text) => {
   try {
@@ -54,6 +58,57 @@ const Checkbox = ({ checked, onChange, children }) => (
     {children}
   </label>
 );
+
+// The attached resume, and the ways of sending the email that can carry it.
+const AttachmentBar = ({ resume, to, subject, body }) => {
+  const [error, setError] = useState('');
+  const file = useMemo(() => new File([resume.blob], resume.name, { type: resume.type }), [resume]);
+  const canShare = Boolean(navigator.canShare?.({ files: [file] }));
+
+  const share = async () => {
+    setError('');
+    try {
+      await navigator.share({ files: [file], title: subject, text: body });
+    } catch (err) {
+      // AbortError: the share sheet was closed without choosing an app.
+      if (err.name !== 'AbortError') setError("Couldn't open the share menu. Use Gmail or the email file instead.");
+    }
+  };
+
+  const downloadEmail = async () => {
+    setError('');
+    try {
+      downloadBlob(await buildEmailFile({ to, subject, body, attachment: resume }), 'email-with-resume.eml');
+    } catch {
+      setError("Couldn't create the email file.");
+    }
+  };
+
+  return (
+    <div className="border-t border-zinc-200 bg-zinc-50 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-sm">
+          <FiPaperclip className="h-4 w-4 shrink-0 text-zinc-400" />
+          <span className="truncate font-medium text-zinc-900" title={resume.name}>{resume.name}</span>
+          <span className="shrink-0 text-xs text-zinc-500">{formatBytes(resume.size)}</span>
+        </span>
+        {canShare && (
+          <Button size="xs" onClick={share} title="Send the email and resume to an app on this device">
+            <FiShare2 className="h-3.5 w-3.5" /> Share
+          </Button>
+        )}
+        <Button size="xs" onClick={downloadEmail} title="A draft with the resume attached, for Outlook and other desktop mail apps">
+          <FiDownload className="h-3.5 w-3.5" /> Email file (.eml)
+        </Button>
+      </div>
+      <p className="mt-1.5 text-xs text-zinc-500">
+        <strong className="font-medium">Gmail</strong> and <strong className="font-medium">Mail app</strong> links can&apos;t attach files, so they also download your resume for you to add.{' '}
+        {canShare ? 'Share and Email file include it.' : 'The email file includes it.'}
+      </p>
+      {error && <p role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
+    </div>
+  );
+};
 
 const SetupStep = ({ done, icon: Icon, title, description, actionLabel, onAction }) => (
   <li className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4">
@@ -99,7 +154,7 @@ const SetupGuide = ({ sender, pitches, openProfile }) => (
 );
 
 const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
-  const { sender, setSender, pitches } = useProfiles();
+  const { sender, setSender, pitches, getResume } = useProfiles();
   const recruiterContact = job?.recruiterContact || '';
 
   const [emailType, setEmailType] = useState(() => (job && needsFollowUp(job) ? 'followup' : 'application'));
@@ -134,6 +189,8 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
 
   const isFollowUp = emailType === 'followup';
   const isReferral = recipient === 'referral';
+  // Follow-ups don't mention a resume, so nothing is attached to them.
+  const resume = pitch && mentionResume && !isFollowUp ? getResume(pitch.id) : null;
   const contactName = isReferral ? details.referrerName : details.recruiterName;
   const contactEmail = isReferral ? details.referrerEmail : details.recruiterEmail;
 
@@ -182,6 +239,9 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
   const mailtoHref = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
+  // These links can't carry a file, so download the resume alongside for the user to attach.
+  const downloadResume = () => { if (resume) downloadBlob(resume.blob, resume.name); };
+
   const markAction = isReady && job && onMarkFollowedUp && isFollowUp && (
     markedOn === todayISO() ? (
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600">
@@ -209,10 +269,10 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
         <>
           <CopyButton copied={copied === 'subject'} onCopy={() => handleCopy('subject', subject)} label="Subject" />
           <CopyButton copied={copied === 'body'} onCopy={() => handleCopy('body', body)} label="Body" />
-          <Button as="a" size="sm" href={mailtoHref} className="flex-1 sm:flex-none">
+          <Button as="a" size="sm" href={mailtoHref} onClick={downloadResume} className="flex-1 sm:flex-none">
             <FiMail className="h-4 w-4" /> Mail app
           </Button>
-          <Button as="a" size="sm" href={gmailHref} target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none">
+          <Button as="a" size="sm" href={gmailHref} onClick={downloadResume} target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none">
             <SiGmail className="h-4 w-4" /> Gmail
           </Button>
           <CopyButton
@@ -306,9 +366,11 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
                 </Field>
               </div>
 
+              {!isFollowUp && <ResumeField key={pitch.id} pitch={pitch} hint={`Saved to the ${pitch.name} profile`} />}
+
               <div className="space-y-2.5">
                 {!isFollowUp && (
-                  <Checkbox checked={mentionResume} onChange={setMentionResume}>Mention attached resume</Checkbox>
+                  <Checkbox checked={mentionResume} onChange={setMentionResume}>Attach and mention resume</Checkbox>
                 )}
                 <Checkbox checked={includeLinks} onChange={setIncludeLinks}>Add LinkedIn and GitHub to signature</Checkbox>
               </div>
@@ -354,6 +416,7 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
                   rows={isFollowUp ? 14 : 22}
                   className="w-full flex-1 resize-y border-0 px-4 py-3 text-sm leading-relaxed text-zinc-800 focus:outline-none focus:ring-0"
                 />
+                {resume && <AttachmentBar resume={resume} to={to} subject={subject} body={body} />}
                 {isEdited && (
                   <div className="flex items-center justify-between gap-3 border-t border-zinc-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     <span>Edited by hand. Changes on the left won&apos;t appear until you reset.</span>

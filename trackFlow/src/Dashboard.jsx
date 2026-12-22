@@ -78,7 +78,7 @@ function Dashboard() {
   const [jobToDelete, setJobToDelete] = useState(null);
   const [calendarJob, setCalendarJob] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
-  const { sender, pitches } = useProfiles();
+  const { sender, pitches, exportResumes } = useProfiles();
 
   useEffect(() => { localStorage.setItem('jobs', JSON.stringify(jobs)); }, [jobs]);
   useEffect(() => { localStorage.setItem(VIEW_KEY, view); }, [view]);
@@ -105,8 +105,15 @@ function Dashboard() {
     setSelectedJob(null);
   };
 
-  const handleExportFromReminder = () => {
-    setLastExportAt(exportData({ jobs, sender, pitchProfiles: pitches }));
+  const handleExport = async () => {
+    // If resumes can't be read, still back up everything else, but say so.
+    let resumes;
+    try {
+      resumes = await exportResumes();
+    } catch {
+      alert("Your resumes couldn't be read, so this export won't include them.");
+    }
+    setLastExportAt(exportData({ jobs, sender, pitchProfiles: pitches, resumes }));
     setShowBackupReminder(false);
   };
 
@@ -278,13 +285,13 @@ function Dashboard() {
           </>
         )}
 
-        <ExportImportData jobs={jobs} setJobs={setJobs} lastExportAt={lastExportAt} onExported={setLastExportAt} />
+        <ExportImportData jobs={jobs} setJobs={setJobs} lastExportAt={lastExportAt} onExport={handleExport} />
       </main>
 
       {showBackupReminder && (
         <NotificationModal
           daysSinceExport={daysSince(lastExportAt)}
-          onExport={handleExportFromReminder}
+          onExport={handleExport}
           onClose={() => setShowBackupReminder(false)}
         />
       )}

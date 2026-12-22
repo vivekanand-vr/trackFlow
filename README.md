@@ -54,6 +54,7 @@ Write recruiter emails and referral requests you can copy and send yourself. Ope
 * **Inputs**: position, company, job link, recruiter name and email, notice period and experience. The last two are saved to your details.
 * **Edit before sending**: The subject and body can be edited by hand. **Reset** brings back the generated text.
 * **Sending**: Copy the subject, body or whole email, or open a pre-filled draft in **Gmail** or your **mail app**.
+* **Resume**: The chosen profile's resume is shown with the draft. Gmail and mail app links can't carry attachments, so those buttons also download the resume for you to add. To send it already attached, use **Share** (phones and supported browsers; you add the recipient) or **Email file (.eml)**, a draft for Outlook and other desktop mail apps. Follow-ups don't include a resume.
 * **Mark as followed up**: Resets an application's follow-up reminder.
 * **Placeholder check**: If an email still contains **[bracketed]** placeholder text, the drafter warns you before you send it.
 
@@ -67,9 +68,10 @@ Everything personal in the emails comes from your profile, so anyone can use Tra
   * up to five **highlights** (referral emails use the first three)
   * a one-line **follow-up summary**
   * **keywords** used to pick the profile automatically for a job
+  * a **resume** (PDF or Word, up to 5 MB)
 * **Templates**: Start a new profile from **Blank**, **Backend**, **Frontend** or **Full Stack**. Templates use **[bracketed]** placeholders, and you're warned until they're all replaced.
 * **Live preview**: See the application and follow-up email for a sample job while you edit.
-* **Duplicate, delete, import and export**: Share or back up profiles as a `.json` file. Profiles are also included in the main **Export**.
+* **Duplicate, delete, import and export**: Share or back up profiles as a `.json` file. Profiles are also included in the main **Export**. Both files contain your resumes and contact details, so check before sharing them.
 
 The email wording itself (greetings, structure, sign-off) lives in [`emailTemplates.js`](trackFlow/src/utils/emailTemplates.js) and is the same for everyone.
 
@@ -78,8 +80,8 @@ The email wording itself (greetings, structure, sign-off) lives in [`emailTempla
 * **Insights charts**: A donut chart of applications by status and a bar chart of CTC ranges in LPA. The charts load only when you open them, to keep the app fast.
 
 ### Your data
-* **Saved automatically** in the browser's local storage.
-* **Export** your applications, your details and your pitch profiles to one dated `.json` file. **Import** a file back in and choose to **Merge** (keep what you have and update anything with the same ID; your details are only filled in if they're empty) or **Replace** everything. Import also accepts profiles-only files. Invalid files show an error message and change nothing.
+* **Saved automatically** in the browser's local storage. Resumes are kept in the browser's IndexedDB.
+* **Export** your applications, your details, your pitch profiles and their resumes to one dated `.json` file. **Import** a file back in and choose to **Merge** (keep what you have and update anything with the same ID; your details are only filled in if they're empty) or **Replace** everything. Import also accepts profiles-only files. Invalid files show an error message and change nothing.
 * **Backup reminder**: If you haven't exported in 7+ days, the app reminds you when it opens. The footer always shows when you last exported.
 * **Older data still works**: Exports from earlier versions are converted automatically. Recruiter details stored as one combined field are split into name and contact, and the retired **Paused** status becomes **Pending**.
 
@@ -93,7 +95,7 @@ The email wording itself (greetings, structure, sign-off) lives in [`emailTempla
 * [React 18](https://react.dev/) with [Vite](https://vitejs.dev/)
 * [Tailwind CSS](https://tailwindcss.com/) with the Inter font
 * [Recharts](https://recharts.org/) for charts and [React Icons](https://react-icons.github.io/react-icons/) for icons
-* The browser's local storage for saving data (no backend)
+* The browser's local storage and IndexedDB for saving data (no backend)
 
 ## Project structure
 
@@ -117,6 +119,8 @@ trackFlow/src
     ├── emailTemplates.js     # Email wording for recruiter and referral emails
     ├── profiles.js           # Your details and pitch profiles: storage, templates, matching
     ├── profilesContext.js    # useProfiles() hook
+    ├── resumes.js            # Resume files: checks, IndexedDB storage, export / import
+    ├── emailFile.js          # .eml drafts with the resume attached
     └── Functions.js          # Sorting helpers
 ```
 

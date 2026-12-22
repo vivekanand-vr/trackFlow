@@ -88,10 +88,10 @@ const validateJobs = (list) => {
 };
 
 // Parse and validate an imported JSON file. Accepts:
-//   • a full export: { jobs, sender, pitchProfiles }
+//   • a full export: { jobs, sender, pitchProfiles, resumes }
 //   • an older export: a plain list of jobs
-//   • a profiles file: { sender, pitchProfiles }
-// Returns { jobs: [...] | null, profiles: { sender, pitchProfiles } | null }.
+//   • a profiles file: { sender, pitchProfiles, resumes }
+// Returns { jobs: [...] | null, profiles: { sender, pitchProfiles, resumes } | null }.
 // Throws an Error with a readable message if the file isn't a TrackFlow file.
 export const parseImportFile = (text) => {
   let data;
@@ -181,9 +181,9 @@ export const BACKUP_REMINDER_DAYS = 7;
 
 export const getLastExportAt = () => localStorage.getItem(LAST_EXPORT_KEY);
 
-// Download everything (applications and email profiles) and remember when, for the backup reminder.
-export const exportData = ({ jobs, sender, pitchProfiles }) => {
-  downloadJson({ type: EXPORT_FILE_TYPE, version: 2, jobs, sender, pitchProfiles }, `trackflow-${todayISO()}.json`);
+// Download everything (applications, email profiles and resumes) and remember when, for the backup reminder.
+export const exportData = ({ jobs, sender, pitchProfiles, resumes }) => {
+  downloadJson({ type: EXPORT_FILE_TYPE, version: 2, jobs, sender, pitchProfiles, resumes }, `trackflow-${todayISO()}.json`);
   const exportedAt = new Date().toISOString();
   localStorage.setItem(LAST_EXPORT_KEY, exportedAt);
   return exportedAt;

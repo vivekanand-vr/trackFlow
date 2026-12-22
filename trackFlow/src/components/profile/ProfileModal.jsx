@@ -31,7 +31,7 @@ const StarterPicker = ({ onPick, onCancel }) => (
 // Profile settings: your details (who the emails are from) and pitch profiles (how you
 // present yourself for each kind of role).
 const ProfileModal = ({ initialTab = 'details', initialPitchId, onClose }) => {
-  const { sender, pitches, upsertPitch, deletePitch, importProfiles } = useProfiles();
+  const { sender, pitches, upsertPitch, deletePitch, importProfiles, getResume, copyResume, exportResumes } = useProfiles();
   const [tab, setTab] = useState(initialTab);
   const [selectedId, setSelectedId] = useState(initialPitchId || pitches[0]?.id || null);
   const [showStarters, setShowStarters] = useState(false);
@@ -53,20 +53,32 @@ const ProfileModal = ({ initialTab = 'details', initialPitchId, onClose }) => {
     const copy = { ...selected, id: uuidv4(), name: `${selected.name} (copy)`, highlights: [...selected.highlights], keywords: [...selected.keywords] };
     upsertPitch(copy);
     setSelectedId(copy.id);
+    copyResume(selected.id, copy.id).catch(() => setMessage({ type: 'error', text: "The profile was duplicated, but its resume couldn't be copied." }));
   };
 
   const confirmDelete = () => {
-    deletePitch(pitchToDelete.id);
+    deletePitch(pitchToDelete.id).catch(() => setMessage({ type: 'error', text: "The profile was deleted, but its resume couldn't be removed from this browser." }));
     setSelectedId(pitches.find(p => p.id !== pitchToDelete.id)?.id || null);
     setPitchToDelete(null);
   };
 
-  const applyImport = (profiles, mode) => {
-    importProfiles(profiles, mode);
+  const applyImport = async (profiles, mode) => {
     setPendingImport(null);
     setSelectedId(profiles.pitchProfiles[0]?.id || selectedId);
+    try {
+      await importProfiles(profiles, mode);
+    } catch {
+      setMessage({ type: 'error', text: "Your profiles were imported, but the resumes couldn't be saved in this browser." });
+      return;
+    }
     const count = profiles.pitchProfiles.length;
-    setMessage({ type: 'success', text: `Imported ${count} pitch profile${count === 1 ? '' : 's'}${profiles.sender ? ' and your details' : ''}.` });
+    const resumeCount = profiles.resumes?.length || 0;
+    const parts = [
+      `${count} pitch profile${count === 1 ? '' : 's'}`,
+      resumeCount > 0 && `${resumeCount} resume${resumeCount === 1 ? '' : 's'}`,
+      profiles.sender && 'your details',
+    ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    setMessage({ type: 'success', text: `Imported ${parts}.` });
   };
 
   const importFile = (e) => {
@@ -92,7 +104,15 @@ const ProfileModal = ({ initialTab = 'details', initialPitchId, onClose }) => {
     reader.readAsText(file);
   };
 
-  const exportProfiles = () => downloadJson(buildProfileFile(sender, pitches), `trackflow-profiles-${todayISO()}.json`);
+  const exportProfiles = async () => {
+    let resumes;
+    try {
+      resumes = await exportResumes();
+    } catch {
+      setMessage({ type: 'error', text: "Your resumes couldn't be read, so the export doesn't include them." });
+    }
+    downloadJson(buildProfileFile(sender, pitches, resumes), `trackflow-profiles-${todayISO()}.json`);
+  };
 
   const tabs = [
     { value: 'details', label: 'Your details' },
@@ -183,7 +203,7 @@ const ProfileModal = ({ initialTab = 'details', initialPitchId, onClose }) => {
       {pitchToDelete && (
         <ConfirmModal
           title="Delete pitch profile?"
-          message={<><strong className="font-medium text-zinc-900">{pitchToDelete.name}</strong> will be removed. This can&apos;t be undone unless you&apos;ve exported it.</>}
+          message={<><strong className="font-medium text-zinc-900">{pitchToDelete.name}</strong>{getResume(pitchToDelete.id) && ' and its resume'} will be removed. This can&apos;t be undone unless you&apos;ve exported it.</>}
           actions={[{ label: 'Delete', variant: 'danger', onClick: confirmDelete }]}
           onCancel={() => setPitchToDelete(null)}
         />

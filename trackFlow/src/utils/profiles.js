@@ -2,8 +2,10 @@
 //   • sender: who you are (name, links, experience, notice period). One per user.
 //   • pitch profiles: ways of presenting yourself for a kind of role (intro, highlights, summary).
 // Both live in this browser's localStorage and travel with Export / Import.
+// Each pitch profile can also have a resume file, stored separately (see resumes.js).
 
 import { v4 as uuidv4 } from 'uuid';
+import { parseResumes } from './resumes';
 
 const SENDER_KEY = 'senderProfile';
 const PITCHES_KEY = 'pitchProfiles';
@@ -173,11 +175,12 @@ export const suggestPitch = (job, pitches) => {
 
 // ---------- Files ----------
 
-export const buildProfileFile = (sender, pitches) => ({
+export const buildProfileFile = (sender, pitches, resumes) => ({
   type: PROFILE_FILE_TYPE,
   version: 1,
   sender,
   pitchProfiles: pitches,
+  resumes,
 });
 
 // Read the profile parts of any TrackFlow file (a profiles file or a full export).
@@ -187,9 +190,11 @@ export const extractProfiles = (data) => {
   const hasSender = data.sender && typeof data.sender === 'object';
   const hasPitches = Array.isArray(data.pitchProfiles);
   if (!hasSender && !hasPitches) return null;
+  const pitchProfiles = hasPitches ? data.pitchProfiles.map(normalizePitch) : [];
   return {
     sender: hasSender ? normalizeSender(data.sender) : null,
-    pitchProfiles: hasPitches ? data.pitchProfiles.map(normalizePitch) : [],
+    pitchProfiles,
+    resumes: parseResumes(data.resumes, pitchProfiles),
   };
 };
 
