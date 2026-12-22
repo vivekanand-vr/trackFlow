@@ -2,7 +2,8 @@ import { useState } from 'react';
 import JobCard from './JobCard';
 import { JOB_STATUSES, STATUS_STYLES } from '../utils/jobs';
 
-// Kanban view: one column per status. Drag a card to another column to change its status.
+// Kanban view: one column per status. Drag a card to another column, or use its
+// "Move to" menu, to change its status.
 // Columns always render, so a search with no matches simply leaves every column empty.
 const JobBoard = ({ jobs, onStatusChange, ...actions }) => {
   const [dragOver, setDragOver] = useState(null);
@@ -29,7 +30,7 @@ const JobBoard = ({ jobs, onStatusChange, ...actions }) => {
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(null); }}
             onDrop={(e) => handleDrop(e, status)}
             aria-label={`${status || 'No status'} column`}
-            className={`flex w-[82vw] shrink-0 snap-start flex-col rounded-xl p-2 transition-colors sm:w-72 xl:w-auto xl:min-w-[13rem] xl:flex-1 ${
+            className={`flex w-[82vw] shrink-0 snap-start flex-col rounded-xl p-2 transition-colors sm:w-72 xl:w-auto xl:min-w-[14.5rem] xl:flex-1 ${
               isOver ? 'bg-zinc-200/80 ring-2 ring-zinc-900/10' : 'bg-zinc-100'
             }`}
           >
@@ -47,6 +48,7 @@ const JobBoard = ({ jobs, onStatusChange, ...actions }) => {
                   job={job}
                   showStatus={false}
                   draggable
+                  onMove={onStatusChange}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', job.id);
                     e.dataTransfer.effectAllowed = 'move';

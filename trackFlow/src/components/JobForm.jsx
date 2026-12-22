@@ -6,7 +6,7 @@ import Button from './design/Button';
 import Field from './design/Field';
 import Select from './design/Select';
 import { inputClass } from './design/styles';
-import { createEmptyJob, normalizeJob, JOB_STATUSES } from '../utils/jobs';
+import { createEmptyJob, normalizeJob, needsAppliedDate, JOB_STATUSES } from '../utils/jobs';
 
 const MAX_STAGES = 6;
 const FORM_ID = 'job-form';
@@ -53,7 +53,7 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
   return (
     <Modal
       title={selectedJobData ? 'Edit application' : 'New application'}
-      description={selectedJobData ? `${selectedJobData.position} at ${selectedJobData.company}` : 'Track a role you have applied for.'}
+      description={selectedJobData ? `${selectedJobData.position} at ${selectedJobData.company}` : 'Track a role you have applied for, or save one for later.'}
       size="lg"
       onClose={onClose}
       footer={
@@ -74,8 +74,8 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
             <Field label="Position" required>
               <input name="position" value={jobData.position} onChange={handleChange} maxLength={45} required className={inputClass} placeholder="Frontend Engineer" />
             </Field>
-            <Field label="CTC (LPA)" required>
-              <input type="number" inputMode="decimal" name="salary" step="any" value={jobData.salary} onChange={handleChange} min={1} max={50} required className={inputClass} placeholder="18" />
+            <Field label="CTC (LPA)" hint="Leave empty if it isn't listed">
+              <input type="number" inputMode="decimal" name="salary" step="any" value={jobData.salary} onChange={handleChange} min={0} className={inputClass} placeholder="18" />
             </Field>
             <Field label="Location">
               <input name="location" value={jobData.location} onChange={handleChange} maxLength={50} className={inputClass} placeholder="Bengaluru · Remote" />
@@ -86,8 +86,8 @@ const JobForm = ({ onSubmit, selectedJobData, onClose }) => {
                 {JOB_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
               </Select>
             </Field>
-            <Field label="Applied on" required>
-              <input type="date" name="date" value={jobData.date} onChange={handleChange} required className={inputClass} />
+            <Field label="Applied on" required={needsAppliedDate(jobData.status)} hint={jobData.status === 'Saved' ? 'Leave empty until you apply' : undefined}>
+              <input type="date" name="date" value={jobData.date} onChange={handleChange} required={needsAppliedDate(jobData.status)} className={inputClass} />
             </Field>
             <Field label="Job posting link" className="sm:col-span-2">
               <input type="url" inputMode="url" name="jobLink" value={jobData.jobLink} onChange={handleChange} className={inputClass} placeholder="https://" />

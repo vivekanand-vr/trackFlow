@@ -75,8 +75,8 @@ const JobList = ({ jobs, noResults, ...actions }) => {
                       <FollowUpBadge job={job} />
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-900">₹{job.salary} LPA</td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600">{formatDate(job.date)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-900">{job.salary ? `₹${job.salary} LPA` : <span className="text-zinc-300">—</span>}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600">{formatDate(job.date) || <span className="text-zinc-300">—</span>}</td>
                   <td className="px-4 py-3 text-zinc-600">{job.location || <span className="text-zinc-300">—</span>}</td>
                   <td className="px-2.5 py-2">
                     <div className="flex flex-col items-start gap-1">

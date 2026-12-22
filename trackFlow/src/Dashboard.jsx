@@ -14,16 +14,20 @@ import NotificationModal from './components/modals/NotificationModal';
 import EmailDrafterModal from './components/modals/EmailDrafterModal';
 import CalendarModal from './components/modals/CalendarModal';
 import ProfileModal from './components/profile/ProfileModal';
+import SaveFailedBanner from './components/SaveFailedBanner';
 import { useProfiles } from './utils/profilesContext';
+import { useStore, readItem, writeItem } from './utils/storage';
 import ConfirmModal from './components/modals/ConfirmModal';
 import { sortJobsByCtcAsc, sortJobsByCtcDes, sortJobsByDateAsc, sortJobsByDateDes } from './utils/Functions';
 import {
-  loadJobs, matchesQuery, needsFollowUp, exportData, getLastExportAt, daysSince,
+  jobsStore, getChanges, applyChanges, isAwaiting, matchesQuery, needsFollowUp, exportData, getLastExportAt, daysSince,
   BACKUP_REMINDER_DAYS, JOB_STATUSES, STATUS_STYLES,
 } from './utils/jobs';
 
 // Recharts is large, so load the insights modal only when it's opened.
 const Charts = lazy(() => import('./components/Charts'));
+
+const setJobs = jobsStore.set;
 
 const VIEW_KEY = 'viewMode';
 const SORT_KEY = 'sortBy';
@@ -57,7 +61,7 @@ const SummaryTile = ({ label, shortLabel, value, accent = 'text-zinc-900', class
 );
 
 function Dashboard() {
-  const [jobs, setJobs] = useState(loadJobs);
+  const { value: jobs, saveFailed: jobsFailed } = useStore(jobsStore);
   const [lastExportAt, setLastExportAt] = useState(getLastExportAt);
   // Remind about backups on load if there's data that hasn't been exported recently.
   const [showBackupReminder, setShowBackupReminder] = useState(() => {
@@ -69,26 +73,36 @@ function Dashboard() {
   const [showModal, setShowModal] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortBy, setSortBy] = useState(() => (SORTERS[localStorage.getItem(SORT_KEY)] ? localStorage.getItem(SORT_KEY) : 'newest'));
+  const [sortBy, setSortBy] = useState(() => (SORTERS[readItem(SORT_KEY)] ? readItem(SORT_KEY) : 'newest'));
   const [query, setQuery] = useState('');
   const [followUpOnly, setFollowUpOnly] = useState(false);
-  const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) || 'table');
+  const [view, setView] = useState(() => readItem(VIEW_KEY) || 'table');
   // undefined = closed, null = blank draft, job object = draft prefilled from that job
   const [emailJob, setEmailJob] = useState(undefined);
   const [jobToDelete, setJobToDelete] = useState(null);
   const [calendarJob, setCalendarJob] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
-  const { sender, pitches, exportResumes } = useProfiles();
+  const { sender, pitches, saveFailed: profilesFailed, exportResumes } = useProfiles();
+  const saveFailed = jobsFailed || profilesFailed;
 
-  useEffect(() => { localStorage.setItem('jobs', JSON.stringify(jobs)); }, [jobs]);
-  useEffect(() => { localStorage.setItem(VIEW_KEY, view); }, [view]);
-  useEffect(() => { localStorage.setItem(SORT_KEY, sortBy); }, [sortBy]);
+  useEffect(() => { writeItem(VIEW_KEY, view); }, [view]);
+  useEffect(() => { writeItem(SORT_KEY, sortBy); }, [sortBy]);
 
-  const stamp = (job) => ({ ...job, updatedAt: new Date().toISOString() });
-  const addJob = (job) => setJobs(prev => [...prev, stamp(job)]);
-  const updateJob = (updated) => setJobs(prev => prev.map(job => (job.id === updated.id ? stamp(updated) : job)));
-  const changeStatus = (job, status) => updateJob({ ...job, status });
-  const markFollowedUp = (job, date) => updateJob({ ...job, followedUpAt: date });
+  const addJob = (job) => setJobs(prev => [...prev, { ...job, updatedAt: new Date().toISOString() }]);
+  // getUpdate receives the latest saved job, which may be newer than the one on screen.
+  const updateJob = (id, getUpdate) => setJobs(prev => prev.map(job => (job.id === id ? applyChanges(job, getUpdate(job)) : job)));
+  const saveForm = (edited) => {
+    const changes = getChanges(selectedJob, edited);
+    setJobs(prev => (prev.some(job => job.id === edited.id)
+      ? prev.map(job => (job.id === edited.id ? applyChanges(job, changes) : job))
+      // Deleted in another tab while the form was open: saving brings it back.
+      : [...prev, applyChanges(selectedJob, changes)]));
+  };
+  const changeStatus = (job, status) => updateJob(job.id, () => ({ status }));
+  const logEmail = (id, entry) => updateJob(id, job => ({ emailLog: [...job.emailLog, entry] }));
+  const unlogEmail = (id, entryId) => updateJob(id, job => ({ emailLog: job.emailLog.filter(entry => entry.id !== entryId) }));
+  // Popups keep the job they were opened with; show them its current version.
+  const current = (job) => jobs.find(j => j.id === job?.id) || job;
 
   const confirmDelete = () => {
     setJobs(prev => prev.filter(job => job.id !== jobToDelete.id));
@@ -135,16 +149,18 @@ function Dashboard() {
   const actions = { onDraftEmail: setEmailJob, onUpdate: openForm, onDelete: setJobToDelete, onAddToCalendar: setCalendarJob };
 
   const summary = {
-    total: jobs.length,
-    active: jobs.filter(job => !['Offered', 'Rejected'].includes(job.status)).length,
+    // Saved jobs aren't applications yet.
+    total: jobs.filter(job => job.status !== 'Saved').length,
+    active: jobs.filter(isAwaiting).length,
     interviews: jobs.filter(job => ['Scheduled', 'Interviewing'].includes(job.status)).length,
     offers: jobs.filter(job => job.status === 'Offered').length,
   };
 
   return (
-    <div className="min-h-screen">
+    <div className={`min-h-screen ${saveFailed ? 'pt-14' : ''}`}>
+      {saveFailed && <SaveFailedBanner onExport={handleExport} />}
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70">
+      <header className={`sticky z-40 border-b border-zinc-200 bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70 ${saveFailed ? 'top-14' : 'top-0'}`}>
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white">
@@ -233,7 +249,7 @@ function Dashboard() {
                     type="button"
                     onClick={() => setFollowUpOnly(f => !f)}
                     aria-pressed={followUpOnly}
-                    title="Waiting on the company with no activity for 7+ days"
+                    title="Waiting on the company with no progress for 7+ days"
                     className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-sm font-medium shadow-sm transition-colors
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 ${
                       followUpOnly ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-700' : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
@@ -297,7 +313,7 @@ function Dashboard() {
       )}
 
       {showModal && (
-        <JobForm onSubmit={selectedJob ? updateJob : addJob} selectedJobData={selectedJob} onClose={closeForm} />
+        <JobForm onSubmit={selectedJob ? saveForm : addJob} selectedJobData={selectedJob} onClose={closeForm} />
       )}
 
       {showStats && (
@@ -309,11 +325,11 @@ function Dashboard() {
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
 
       {calendarJob && (
-        <CalendarModal job={calendarJob} onClose={() => setCalendarJob(null)} onEdit={openForm} />
+        <CalendarModal job={current(calendarJob)} onClose={() => setCalendarJob(null)} onEdit={openForm} />
       )}
 
       {emailJob !== undefined && (
-        <EmailDrafterModal job={emailJob} onClose={() => setEmailJob(undefined)} onMarkFollowedUp={markFollowedUp} />
+        <EmailDrafterModal job={current(emailJob)} onClose={() => setEmailJob(undefined)} onLogEmail={logEmail} onUnlogEmail={unlogEmail} />
       )}
 
       {jobToDelete && (

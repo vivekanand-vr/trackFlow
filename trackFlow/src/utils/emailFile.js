@@ -1,15 +1,11 @@
-import { blobToBase64 } from './resumes';
+import { blobToBase64, bytesToBase64 } from './base64';
 
 // Builds an .eml file: a complete email with its attachment, which Gmail and mailto: links can't carry.
 // "X-Unsent: 1" asks the mail app to open it as a draft instead of a received message.
 
 const CRLF = '\r\n';
 
-const toBase64 = (text) => {
-  let binary = '';
-  new TextEncoder().encode(text).forEach(byte => { binary += String.fromCharCode(byte); });
-  return btoa(binary);
-};
+const toBase64 = (text) => bytesToBase64(new TextEncoder().encode(text));
 
 const wrap = (base64) => base64.match(/.{1,76}/g)?.join(CRLF) || '';
 

@@ -9,7 +9,8 @@
 
 ### Tracking applications
 * **Add, edit and delete applications**: Record the company, position, CTC, location, status, date applied, job posting link, key skills, recruiter details and notes. You're asked to confirm before anything is deleted.
-* **Statuses**: Applied, Pending, Scheduled, Interviewing, Offered and Rejected. Each has its own colour, used everywhere in the app.
+* **Optional details**: Leave the CTC empty if it isn't listed. Saved jobs don't need an applied date; it's filled in when you move them to another status.
+* **Statuses**: Saved (not applied yet), Applied, Pending, Scheduled, Interviewing, Offered, Rejected and Withdrawn. Each has its own colour, used everywhere in the app.
 * **Hiring stages**: Add up to six stages per application (aptitude test, online assessment, assignment, interview, managerial interview, HR round), each with a status, a date and an optional time. A timeline shows your progress, for example "2/6 stages".
 
 ### Add to calendar
@@ -28,7 +29,7 @@ Put interviews and other hiring stages on your calendar, from a computer or a ph
 
 ### Table and Kanban board
 * **Table view**: Every application in one table, with status badges and a link to the job posting.
-* **Board view**: One column per status. Drag a card to another column to change its status.
+* **Board view**: One column per status. Drag a card to another column to change its status, or use the card's **Move to** menu on phones and with a keyboard.
 * The app remembers which view you used last.
 
 ### Search, filters and sorting
@@ -37,7 +38,7 @@ Put interviews and other hiring stages on your calendar, from a computer or a ph
 * **No results**: The board keeps its columns and shows them empty. The table keeps its headers and shows a "No matching applications" message with a link to clear the search and filters.
 
 ### Follow-up reminders
-* An application is flagged **Follow up · Nd** when it's waiting on the company (Applied, Pending, Scheduled, Interviewing or no status) and nothing has happened for 7+ days. "Something happening" means you applied, a hiring stage took place, you edited the application, or you marked it as followed up.
+* An application is flagged **Follow up · Nd** when it's waiting on the company (Applied, Pending, Scheduled, Interviewing or no status) and nothing has happened for 7+ days. "Something happening" means you applied, a hiring stage took place, its status or stages changed, or you marked an email as sent. Other edits, like fixing a note, don't reset it.
 * A hiring stage with a future date counts as activity, so an application with an interview next week isn't flagged.
 * The **Follow-ups** button shows only the flagged applications. The summary strip shows how many are due.
 
@@ -55,7 +56,7 @@ Write recruiter emails and referral requests you can copy and send yourself. Ope
 * **Edit before sending**: The subject and body can be edited by hand. **Reset** brings back the generated text.
 * **Sending**: Copy the subject, body or whole email, or open a pre-filled draft in **Gmail** or your **mail app**.
 * **Resume**: The chosen profile's resume is shown with the draft. Gmail and mail app links can't carry attachments, so those buttons also download the resume for you to add. To send it already attached, use **Share** (phones and supported browsers; you add the recipient) or **Email file (.eml)**, a draft for Outlook and other desktop mail apps. Follow-ups don't include a resume.
-* **Mark as followed up**: Resets an application's follow-up reminder.
+* **Mark as sent**: TrackFlow can't see what you send, so mark it yourself. The application then lists the email with its date, recipient, profile and resume, and its follow-up reminder is reset.
 * **Placeholder check**: If an email still contains **[bracketed]** placeholder text, the drafter warns you before you send it.
 
 ### Email profile
@@ -80,7 +81,8 @@ The email wording itself (greetings, structure, sign-off) lives in [`emailTempla
 * **Insights charts**: A donut chart of applications by status and a bar chart of CTC ranges in LPA. The charts load only when you open them, to keep the app fast.
 
 ### Your data
-* **Saved automatically** in the browser's local storage. Resumes are kept in the browser's IndexedDB.
+* **Saved automatically** in the browser's local storage. Resumes are kept in the browser's IndexedDB. If saving fails, for example because storage is full, a warning stays on screen until it works again, with a button to export your data.
+* **Several tabs**: Changes made in one tab show up in the others, and tabs don't overwrite each other's changes.
 * **Export** your applications, your details, your pitch profiles and their resumes to one dated `.json` file. **Import** a file back in and choose to **Merge** (keep what you have and update anything with the same ID; your details are only filled in if they're empty) or **Replace** everything. Import also accepts profiles-only files. Invalid files show an error message and change nothing.
 * **Backup reminder**: If you haven't exported in 7+ days, the app reminds you when it opens. The footer always shows when you last exported.
 * **Older data still works**: Exports from earlier versions are converted automatically. Recruiter details stored as one combined field are split into name and contact, and the retired **Paused** status becomes **Pending**.
@@ -119,6 +121,7 @@ trackFlow/src
     ├── emailTemplates.js     # Email wording for recruiter and referral emails
     ├── profiles.js           # Your details and pitch profiles: storage, templates, matching
     ├── profilesContext.js    # useProfiles() hook
+    ├── storage.js            # Saves to local storage, keeps tabs in sync, reports failed saves
     ├── resumes.js            # Resume files: checks, IndexedDB storage, export / import
     ├── emailFile.js          # .eml drafts with the resume attached
     └── Functions.js          # Sorting helpers
@@ -174,3 +177,11 @@ git push origin feature/your-feature-name
 ```
 
 5. Open a pull request, and your changes will be reviewed.
+
+## Tests
+
+```
+npm test
+```
+
+Runs the unit tests for import and export, follow-up rules, saving, resumes and email files.

@@ -2,6 +2,8 @@
 // They live in IndexedDB rather than localStorage, which is limited to about 5 MB in total.
 // A resume is { pitchId, name, type, size, updatedAt, blob }.
 
+import { base64ToBytes, blobToBase64 } from './base64';
+
 const DB_NAME = 'trackflow';
 const STORE = 'resumes';
 
@@ -69,13 +71,6 @@ export const createResume = async (pitchId, file) => {
   return { pitchId, name: file.name, type, size: blob.size, updatedAt: new Date().toISOString(), blob };
 };
 
-export const blobToBase64 = (blob) => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
-  reader.onerror = () => reject(reader.error);
-  reader.readAsDataURL(blob);
-});
-
 // Resumes as plain JSON for an export file.
 export const serializeResumes = (resumes) => Promise.all(
   resumes.map(async ({ pitchId, name, updatedAt, blob }) => ({ pitchId, name, updatedAt, data: await blobToBase64(blob) }))
@@ -83,7 +78,7 @@ export const serializeResumes = (resumes) => Promise.all(
 
 const parseResume = ({ pitchId, name, updatedAt, data }) => {
   const type = typeOf(name);
-  const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
+  const bytes = base64ToBytes(data);
   if (!type || bytes.length === 0 || bytes.length > MAX_RESUME_BYTES) return null;
   return {
     pitchId,

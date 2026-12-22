@@ -6,6 +6,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { parseResumes } from './resumes';
+import { createStore, readItem } from './storage';
 
 const SENDER_KEY = 'senderProfile';
 const PITCHES_KEY = 'pitchProfiles';
@@ -120,29 +121,22 @@ export const normalizePitch = (pitch = {}) => ({
 
 // ---------- Storage ----------
 
-const readJson = (key) => {
+const parseJson = (raw) => {
   try {
-    return JSON.parse(localStorage.getItem(key) || 'null');
+    return JSON.parse(raw || 'null');
   } catch {
     return null;
   }
 };
 
-export const loadSender = () => {
-  const saved = readJson(SENDER_KEY);
-  if (saved) return normalizeSender(saved);
-  // Earlier versions kept the signature under 'emailProfile'.
-  const legacy = readJson(LEGACY_SENDER_KEY);
-  return normalizeSender(legacy || {});
-};
+// Earlier versions kept the signature under 'emailProfile'.
+export const senderStore = createStore(SENDER_KEY, (raw) =>
+  normalizeSender(parseJson(raw) || parseJson(readItem(LEGACY_SENDER_KEY)) || {}));
 
-export const loadPitches = () => {
-  const saved = readJson(PITCHES_KEY);
+export const pitchesStore = createStore(PITCHES_KEY, (raw) => {
+  const saved = parseJson(raw);
   return Array.isArray(saved) ? saved.map(normalizePitch) : [];
-};
-
-export const saveSender = (sender) => localStorage.setItem(SENDER_KEY, JSON.stringify(sender));
-export const savePitches = (pitches) => localStorage.setItem(PITCHES_KEY, JSON.stringify(pitches));
+});
 
 // ---------- Setup state ----------
 

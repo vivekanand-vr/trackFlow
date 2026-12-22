@@ -4,7 +4,7 @@
 //   • Outlook link: Outlook.com / Microsoft 365 on the web
 //   • .ics file: Apple Calendar (macOS and iPhone), Outlook desktop and most Android calendar apps
 
-import { getLastActivity, FOLLOW_UP_AFTER_DAYS, needsFollowUp, toTime, todayISO } from './jobs';
+import { getLastActivity, FOLLOW_UP_AFTER_DAYS, needsFollowUp, isAwaiting, toTime, todayISO } from './jobs';
 
 export const STAGE_LABELS = {
   aptitude: 'Aptitude Test',
@@ -103,8 +103,7 @@ export const getJobEvents = (job) => {
     .sort((a, b) => toTime(a.stage.date) - toTime(b.stage.date) || (a.stage.time || '').localeCompare(b.stage.time || ''));
 
   const items = [...stages];
-  const isAwaiting = !['Offered', 'Rejected'].includes(job.status);
-  if (isAwaiting) {
+  if (isAwaiting(job)) {
     const followUp = buildFollowUpEvent(job);
     if (followUp) items.push({ kind: 'followup', event: followUp, upcoming: true, due: needsFollowUp(job) });
   }

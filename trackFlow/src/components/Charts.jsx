@@ -3,7 +3,7 @@ import Modal from './design/Modal';
 import { JOB_STATUSES, STATUS_STYLES } from '../utils/jobs';
 
 const CTC_RANGES = [
-  { name: '1–8', max: 8 },
+  { name: '0–8', max: 8 },
   { name: '9–20', max: 20 },
   { name: '21–30', max: 30 },
   { name: '31+', max: Infinity },
@@ -34,6 +34,8 @@ const Charts = ({ data, onClose }) => {
     ctcData[CTC_RANGES.findIndex(range => salary <= range.max)].value += 1;
   });
 
+  const unlisted = data.length - ctcData.reduce((sum, range) => sum + range.value, 0);
+
   return (
     <Modal title="Insights" description={`Across ${data.length} application${data.length === 1 ? '' : 's'}`} size="xl" onClose={onClose}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -61,7 +63,7 @@ const Charts = ({ data, onClose }) => {
           </div>
         </ChartCard>
 
-        <ChartCard title="By CTC" subtitle="Lakhs per annum">
+        <ChartCard title="By CTC" subtitle={`Lakhs per annum${unlisted ? ` · ${unlisted} not listed` : ''}`}>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={ctcData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>

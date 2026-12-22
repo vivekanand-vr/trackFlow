@@ -1,8 +1,8 @@
-import { FiEdit2, FiMail, FiExternalLink, FiClock, FiTrash2, FiFileText, FiCalendar } from "react-icons/fi";
+import { FiEdit2, FiMail, FiExternalLink, FiClock, FiTrash2, FiFileText, FiCalendar, FiMove } from "react-icons/fi";
 import { HiringStagesCell } from './HiringStages';
 import StatusBadge from './design/StatusBadge';
 import Button from './design/Button';
-import { formatDate, getFollowUpDays } from '../utils/jobs';
+import { formatDate, getFollowUpDays, JOB_STATUSES } from '../utils/jobs';
 import { getNextStage, STAGE_LABELS, formatStageWhen } from '../utils/calendar';
 
 export const FollowUpBadge = ({ job }) => {
@@ -62,8 +62,26 @@ export const SkillChips = ({ skills }) => (
   </div>
 );
 
-export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes, onAddToCalendar }) => (
+// "Move to" menu, for touch screens and keyboards where cards can't be dragged.
+// A native select laid over an icon, so phones show their own picker.
+const MoveMenu = ({ job, onMove }) => (
+  <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 focus-within:ring-2 focus-within:ring-zinc-900 hover:bg-zinc-100 hover:text-zinc-900" title="Move to">
+    <FiMove className="h-4 w-4" />
+    <select
+      value={job.status}
+      onChange={(e) => onMove(job, e.target.value)}
+      aria-label={`Move ${job.company} to`}
+      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+    >
+      {!job.status && <option value="">No status</option>}
+      {JOB_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
+    </select>
+  </span>
+);
+
+export const JobActions = ({ job, onMove, onDraftEmail, onUpdate, onDelete, onViewNotes, onAddToCalendar }) => (
   <div className="flex items-center">
+    {onMove && <MoveMenu job={job} onMove={onMove} />}
     {onAddToCalendar && (
       <Button variant="ghost" size="icon" onClick={() => onAddToCalendar(job)} title="Add to calendar" aria-label="Add to calendar">
         <FiCalendar className="h-4 w-4" />
@@ -74,7 +92,7 @@ export const JobActions = ({ job, onDraftEmail, onUpdate, onDelete, onViewNotes,
         <FiFileText className="h-4 w-4" />
       </Button>
     )}
-    <Button variant="ghost" size="icon" onClick={() => onDraftEmail(job)} title="Draft email" aria-label="Draft email">
+    <Button variant="ghost" size="icon" onClick={() => onDraftEmail(job)} title={job.emailLog.length ? `Draft email (${job.emailLog.length} sent)` : 'Draft email'} aria-label="Draft email">
       <FiMail className="h-4 w-4" />
     </Button>
     <Button variant="ghost" size="icon" onClick={() => onUpdate(job)} title="Edit" aria-label="Edit">

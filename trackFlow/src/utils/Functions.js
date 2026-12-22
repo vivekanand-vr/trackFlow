@@ -1,20 +1,17 @@
-// Utility function to sort jobs by date (Descending Order)
-export const sortJobsByDateDes = (jobsArray) => {
-    return jobsArray.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-};
+// Sort a copy of the jobs by a numeric value. Jobs without the value (no listed CTC, or a saved
+// job with no applied date) always go last. direction: 1 = ascending, -1 = descending.
+const sortBy = (jobs, valueOf, direction) =>
+  jobs.slice().sort((a, b) => {
+    const x = valueOf(a);
+    const y = valueOf(b);
+    if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) - Number.isNaN(y);
+    return (x - y) * direction;
+  });
 
-// Utility function to sort jobs by date (Ascending Order)
-export const sortJobsByDateAsc = (jobsArray) => {
-  return jobsArray.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
-};
-  
-// Utility function to sort jobs by salary (CTC Highest First)
-export const sortJobsByCtcDes = (jobsArray) => {
-  return jobsArray.slice().sort((a, b) => parseFloat(b.salary) - parseFloat(a.salary));
-};
+const dateOf = (job) => Date.parse(job.date);
+const ctcOf = (job) => parseFloat(job.salary);
 
-// Utility function to sort jobs by salary (CTC Lowest First)
-export const sortJobsByCtcAsc = (jobsArray) => {
-  return jobsArray.slice().sort((a, b) => parseFloat(a.salary) - parseFloat(b.salary));
-};
-
+export const sortJobsByDateDes = (jobs) => sortBy(jobs, dateOf, -1);
+export const sortJobsByDateAsc = (jobs) => sortBy(jobs, dateOf, 1);
+export const sortJobsByCtcDes = (jobs) => sortBy(jobs, ctcOf, -1);
+export const sortJobsByCtcAsc = (jobs) => sortBy(jobs, ctcOf, 1);

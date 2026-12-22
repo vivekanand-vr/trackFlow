@@ -9,10 +9,11 @@ import SegmentedControl from '../design/SegmentedControl';
 import { inputClass } from '../design/styles';
 import ProfileModal from '../profile/ProfileModal';
 import ResumeField from '../profile/ResumeField';
+import EmailLog from '../EmailLog';
 import { GENERATORS } from '../../utils/emailTemplates';
 import { useProfiles } from '../../utils/profilesContext';
 import { suggestPitch, isSenderReady, NOTICE_PERIOD_OPTIONS, PLACEHOLDER_PATTERN } from '../../utils/profiles';
-import { needsFollowUp, todayISO, formatDate } from '../../utils/jobs';
+import { needsFollowUp, createEmailLogEntry } from '../../utils/jobs';
 import { formatBytes } from '../../utils/resumes';
 import { buildEmailFile } from '../../utils/emailFile';
 import { downloadBlob } from '../../utils/download';
@@ -153,14 +154,14 @@ const SetupGuide = ({ sender, pitches, openProfile }) => (
   </div>
 );
 
-const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
+const EmailDrafterModal = ({ job, onClose, onLogEmail, onUnlogEmail }) => {
   const { sender, setSender, pitches, getResume } = useProfiles();
   const recruiterContact = job?.recruiterContact || '';
 
   const [emailType, setEmailType] = useState(() => (job && needsFollowUp(job) ? 'followup' : 'application'));
   const [recipient, setRecipient] = useState('recruiter');
   const [pitchId, setPitchId] = useState(() => suggestPitch(job, pitches)?.id || null);
-  const [markedOn, setMarkedOn] = useState(job?.followedUpAt || '');
+  const [logged, setLogged] = useState(null); // { id, key } of the email last marked as sent
   const [details, setDetails] = useState({
     position: job?.position || '',
     company: job?.company || '',
@@ -223,10 +224,20 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
 
   const openProfile = (tab, id) => setProfileModal({ tab, pitchId: id });
 
-  const handleMarkFollowedUp = () => {
-    const today = todayISO();
-    onMarkFollowedUp(job, today);
-    setMarkedOn(today);
+  // TrackFlow can't see what you send, so you mark it. Changing who or what the email is for
+  // makes it a different email that can be marked too.
+  const emailKey = [recipient, emailType, pitch?.id, contactEmail.trim()].join('|');
+  const isLogged = logged?.key === emailKey && job?.emailLog.some(entry => entry.id === logged.id);
+  const markSent = () => {
+    const entry = createEmailLogEntry({
+      recipient,
+      type: emailType,
+      to: contactEmail.trim() || contactName.trim(),
+      pitchName: pitch.name,
+      resumeName: resume?.name || null,
+    });
+    onLogEmail(job.id, entry);
+    setLogged({ id: entry.id, key: emailKey });
   };
 
   const handleCopy = async (key, text) => {
@@ -242,18 +253,18 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
   // These links can't carry a file, so download the resume alongside for the user to attach.
   const downloadResume = () => { if (resume) downloadBlob(resume.blob, resume.name); };
 
-  const markAction = isReady && job && onMarkFollowedUp && isFollowUp && (
-    markedOn === todayISO() ? (
+  const markAction = isReady && job && (
+    isLogged ? (
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600">
-        <FiCheckCircle className="h-4 w-4" /> <span className="hidden sm:inline">Followed up today</span>
+        <FiCheckCircle className="h-4 w-4" /> Logged
       </span>
     ) : (
       <Button
         size="sm"
-        onClick={handleMarkFollowedUp}
-        title={markedOn ? `Last followed up ${formatDate(markedOn)}` : 'Resets the follow-up reminder for this job'}
+        onClick={markSent}
+        title="Log this email with its profile and resume, and reset the follow-up reminder"
       >
-        <FiCheckCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mark as followed up</span><span className="sm:hidden">Done</span>
+        <FiCheckCircle className="h-4 w-4" /> Mark as sent
       </Button>
     )
   );
@@ -384,6 +395,8 @@ const EmailDrafterModal = ({ job, onClose, onMarkFollowedUp }) => {
                   Edit details
                 </button>
               </div>
+
+              {job && <EmailLog entries={job.emailLog} onRemove={(entryId) => onUnlogEmail(job.id, entryId)} />}
             </div>
 
             {/* Preview */}

@@ -28,7 +28,7 @@ function ExportImportData({ jobs, setJobs, lastExportAt, onExport }) {
 
   const applyImport = async (parsed, mode) => {
     setPendingImport(null);
-    if (parsed.jobs) setJobs(mode === 'replace' ? parsed.jobs : mergeJobs(jobs, parsed.jobs));
+    if (parsed.jobs) setJobs(prev => (mode === 'replace' ? parsed.jobs : mergeJobs(prev, parsed.jobs)));
     try {
       if (parsed.profiles) await importProfiles(parsed.profiles, mode);
     } catch {
