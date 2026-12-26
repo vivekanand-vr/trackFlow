@@ -31,4 +31,12 @@ The file is `android/app/build/outputs/apk/release/app-release.apk`. It is signe
 - `src/platform` – what differs by platform: `x.js` for the browser, `x.native.js` for Android
 - `src/ui` – theme and shared components
 - `src/features`, `src/screens` – the app itself
-- `modules/trackflow-files` – Kotlin module for "Save to device", sharing, opening files and email with an attachment
+- `modules/trackflow-files` – Kotlin module for "Save to device", sharing, opening files, email with an attachment, automatic backup, and receiving jobs shared from other apps
+
+## Only in the Android app
+
+These don't change the backup file, so moving data to and from the web still works.
+
+- **Reminders** (`src/utils/reminders.js`): the evening before and an hour before a hiring stage, and when a follow-up is due. They are scheduled with Android each time something changes; nothing runs in the background.
+- **Share a job** (`src/utils/sharedJob.js`): TrackFlow appears in other apps' share menus and opens a new application with the link filled in.
+- **Automatic backup** (`src/features/autoBackup.js`): saves a copy whenever you leave the app after a change, to one file (such as in Google Drive) or to a folder, where the last 7 are kept.

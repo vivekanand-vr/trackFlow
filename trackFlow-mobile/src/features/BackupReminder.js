@@ -25,7 +25,7 @@ const BackupReminder = () => {
         )}
       >
         <Text color={c.body}>
-          {exportDays === null ? "You haven't exported your applications yet." : `Your last export was ${exportDays} days ago.`}
+          {exportDays === null ? "You haven't exported your applications yet." : `Your last backup was ${exportDays} days ago.`}
           {` Your data lives only ${PLACE}, so ${isApp ? 'uninstalling the app or clearing its storage' : 'clearing the browser cache'} will erase it.`}
         </Text>
       </Sheet>

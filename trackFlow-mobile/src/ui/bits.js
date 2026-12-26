@@ -1,5 +1,5 @@
 // Small shared pieces.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useTheme } from './theme';
 import Button from './Button';
 import Icon from './Icon';
@@ -115,6 +115,30 @@ export const ActionRow = ({ icon, title, description, onPress, tint, right }) =>
         {!!description && <Text variant="small" color={c.muted}>{description}</Text>}
       </View>
       {right !== undefined ? right : <Icon name="chevron-right" size={18} color={c.faint} />}
+    </Pressable>
+  );
+};
+
+// The same row with an on/off switch. The whole row is tappable.
+export const ToggleRow = ({ icon, title, description, value, onChange }) => {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={description}
+      accessibilityState={{ checked: value }}
+      style={styles.actionRow}
+    >
+      <View style={[styles.actionIcon, { backgroundColor: c.sunken }]}><Icon name={icon} size={18} /></View>
+      <View style={styles.flex}>
+        <Text weight={600}>{title}</Text>
+        <Text variant="small" color={c.muted}>{description}</Text>
+      </View>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <Switch value={value} trackColor={{ false: c.border, true: c.primary }} thumbColor={value ? c.onPrimary : c.card} />
+      </View>
     </Pressable>
   );
 };

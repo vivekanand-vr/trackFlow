@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useImperativeHandle, useState } from 'react';
 import { FlatList, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isAwaiting, jobsStore, matchesQuery, needsFollowUp, JOB_STATUSES } from '../utils/jobs';
@@ -19,6 +19,7 @@ import JobBoard from '../features/jobs/JobBoard';
 import JobCard from '../features/jobs/JobCard';
 import JobDetails from '../features/jobs/JobDetails';
 import JobForm from '../features/jobs/JobForm';
+import ReminderSettings from '../features/ReminderSettings';
 
 const VIEW_KEY = 'viewMode';
 const SORT_KEY = 'sortBy';
@@ -124,7 +125,8 @@ const FilterChip = ({ icon, dot, label, active, onPress, accessibilityLabel, che
   );
 };
 
-const JobsScreen = () => {
+// ref: { openJob(id), showFollowUps() }
+const JobsScreen = ({ ref }) => {
   const { c, statusTone } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -153,6 +155,17 @@ const JobsScreen = () => {
     setStatusFilter('All');
     setFollowUpOnly(false);
   };
+
+  useImperativeHandle(ref, () => ({
+    openJob: (id) => {
+      const job = jobsStore.getSnapshot().value.find(j => j.id === id);
+      if (job) setDetailsJob(job);
+    },
+    showFollowUps: () => {
+      clearFilters();
+      setFollowUpOnly(true);
+    },
+  }), []);
 
   const search = query.trim();
   const followUpCount = jobs.filter(job => needsFollowUp(job)).length;
@@ -216,6 +229,7 @@ const JobsScreen = () => {
         <Text variant="heading" accessibilityRole="header" style={styles.brand}>TrackFlow</Text>
         <Text variant="caption" color={c.muted}>Streamline your job search</Text>
       </View>
+      <ReminderSettings />
       {jobs.length > 0 && <Button variant="primary" size="sm" icon="plus" label="Add" accessibilityLabel="Add application" onPress={openNew} style={styles.add} />}
     </View>
   );
@@ -289,7 +303,8 @@ const JobsScreen = () => {
         </Layer>
       )}
       {detailsJob && (
-        <Layer>
+        // The key brings a job opened from a notification to the front.
+        <Layer key={detailsJob.id}>
           <JobDetails
             job={current(detailsJob)}
             onClose={() => setDetailsJob(null)}

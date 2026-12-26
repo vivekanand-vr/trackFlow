@@ -7,6 +7,7 @@ import { useProfiles } from '../utils/profilesContext';
 import { pickFile } from '../platform/files';
 import { useStore } from '../utils/storage';
 import { useToast } from '../ui/Toast';
+import { autoBackupStore } from './autoBackup';
 import { useFiles } from './files';
 
 const BackupContext = createContext(null);
@@ -36,6 +37,7 @@ export const BackupProvider = ({ children }) => {
   const { sender, pitches, exportResumes } = useProfiles();
   const { deliver } = useFiles();
   const toast = useToast();
+  const { value: auto } = useStore(autoBackupStore);
   const [lastExportAt, setLastExportAt] = useState(getLastExportAt);
 
   // If resumes can't be read, still back up everything else, but say so.
@@ -68,11 +70,16 @@ export const BackupProvider = ({ children }) => {
     );
   }, [sender, pitches, readResumes, deliver]);
 
-  const exportDays = daysSince(lastExportAt);
-  const isStale = jobs.length > 0 && (exportDays === null || exportDays >= BACKUP_REMINDER_DAYS);
+  // Days since the last backup of either kind. While automatic backup works, there's nothing to
+  // remind anyone of: its last copy is only old if nothing has changed since.
+  const days = [lastExportAt, auto?.savedAt].map(daysSince).filter(d => d !== null);
+  const exportDays = days.length > 0 ? Math.min(...days) : null;
+  const isAutomatic = Boolean(auto?.savedAt) && !auto.failed;
+  const isStale = jobs.length > 0 && !isAutomatic && (exportDays === null || exportDays >= BACKUP_REMINDER_DAYS);
+  const needsAttention = isStale || Boolean(auto?.failed);
   const value = useMemo(
-    () => ({ exportAll, exportProfiles, exportDays, isStale }),
-    [exportAll, exportProfiles, exportDays, isStale]
+    () => ({ exportAll, exportProfiles, exportDays, isStale, needsAttention }),
+    [exportAll, exportProfiles, exportDays, isStale, needsAttention]
   );
   return <BackupContext.Provider value={value}>{children}</BackupContext.Provider>;
 };

@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import expo.modules.kotlin.Promise
@@ -28,6 +29,8 @@ import kotlin.concurrent.thread
 
 private const val SAVE_REQUEST = 5201
 private const val SHARE_REQUEST = 5202
+private const val PLACE_REQUEST = 5203
+private val DOCUMENTS = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
 
 class ShareOptions : Record {
   @Field val mimeType: String = "application/octet-stream"
@@ -51,12 +54,16 @@ class EmailOptions : Record {
  *   share      share sheet
  *   open       the default app for that kind of file
  *   composeEmail  a draft in a mail app, with an attachment
+ * and two that work without asking each time:
+ *   chooseBackupPlace, writeBackup, forgetPlace  copies in a folder or file the user picked once
+ *   takeShared    text that another app shared to this one
  */
 class TrackFlowFilesModule : Module() {
   private class PendingSave(val source: File, val promise: Promise)
 
   private var pendingSave: PendingSave? = null
   private var pendingShare: Promise? = null
+  private var pendingPlace: Promise? = null
   private var shareReceiver: BroadcastReceiver? = null
   private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -105,6 +112,51 @@ class TrackFlowFilesModule : Module() {
       }
     }
 
+    // Ask for a folder, or (with a fileName) one file, to write backups to from now on.
+    // Resolves to { uri, name }, or null when the user backed out.
+    AsyncFunction("chooseBackupPlace") { fileName: String?, mimeType: String, promise: Promise ->
+      pendingPlace?.resolve(null)
+      pendingPlace = null
+      val intent = if (fileName == null) {
+        // Start in Documents: the top folder, where it opens otherwise, isn't allowed.
+        Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) putExtra(DocumentsContract.EXTRA_INITIAL_URI, DOCUMENTS)
+        }
+      } else
+        Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+          addCategory(Intent.CATEGORY_OPENABLE)
+          type = mimeType
+          putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+      intent.addFlags(PLACE_FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+      appContext.throwingActivity.startActivityForResult(intent, PLACE_REQUEST)
+      pendingPlace = promise
+    }
+
+    // Copy a file into a chosen folder as prefix + date + ".json", keeping the newest `keep`.
+    // Only files with exactly that kind of name are ever replaced or deleted.
+    AsyncFunction("writeBackupToFolder") { folder: String, source: String, prefix: String, date: String, keep: Int ->
+      BackupFolder(context.contentResolver, Uri.parse(folder), prefix).write(localFile(source), date, keep)
+    }
+
+    AsyncFunction("writeBackupToFile") { target: String, source: String ->
+      copy(localFile(source), Uri.parse(target))
+    }
+
+    AsyncFunction("forgetPlace") { uri: String ->
+      runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(uri), PLACE_FLAGS) }
+      Unit
+    }
+
+    Events("onShared")
+
+    // The text another app shared, once: { subject, text } or null.
+    Function("takeShared") {
+      ShareActivity.take()
+    }
+
+    OnCreate { ShareActivity.onReceived = { sendEvent("onShared") } }
+
     // Resolves to false when no installed app can open the file.
     AsyncFunction("open") { uri: String, mimeType: String ->
       val content = contentUri(localFile(uri))
@@ -149,17 +201,46 @@ class TrackFlowFilesModule : Module() {
           if (resultCode != Activity.RESULT_OK || target == null) save.promise.resolve(false)
           else copyTo(target, save)
         }
+        PLACE_REQUEST -> {
+          val promise = pendingPlace ?: return@OnActivityResult
+          pendingPlace = null
+          val place = data?.data
+          if (resultCode != Activity.RESULT_OK || place == null) promise.resolve(null)
+          else keepPlace(place, promise)
+        }
         // The choice arrives as a broadcast, possibly just after this.
         SHARE_REQUEST -> mainHandler.postDelayed({ finishShare(false) }, 500)
       }
     }
 
     OnDestroy {
+      ShareActivity.onReceived = null
       finishShare(false)
       pendingSave?.promise?.resolve(false)
       pendingSave = null
+      pendingPlace?.resolve(null)
+      pendingPlace = null
     }
   }
+
+  private fun keepPlace(place: Uri, promise: Promise) {
+    val resolver = context.contentResolver
+    thread {
+      try {
+        resolver.takePersistableUriPermission(place, PLACE_FLAGS)
+        val document = if (DocumentsContract.isTreeUri(place)) {
+          DocumentsContract.buildDocumentUriUsingTree(place, DocumentsContract.getTreeDocumentId(place))
+        } else place
+        val name = resolver.query(document, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
+          ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        promise.resolve(mapOf("uri" to place.toString(), "name" to name))
+      } catch (e: Exception) {
+        promise.reject(CodedException("ERR_PLACE", "This place can't be used for backups.", e))
+      }
+    }
+  }
+
+  private fun copy(source: File, target: Uri) = context.contentResolver.copyFrom(source, target)
 
   private fun localFile(uri: String): File {
     val file = File(Uri.parse(uri).path ?: throw FileNotFoundException(uri))
@@ -182,8 +263,7 @@ class TrackFlowFilesModule : Module() {
     // The target can be a cloud drive, so stay off the main thread.
     thread {
       try {
-        val output = resolver.openOutputStream(target, "wt") ?: throw FileNotFoundException(target.toString())
-        output.use { out -> save.source.inputStream().use { it.copyTo(out) } }
+        resolver.copyFrom(save.source, target)
         save.promise.resolve(true)
       } catch (e: Exception) {
         // Don't leave an empty or cut-off file that looks like a good backup.

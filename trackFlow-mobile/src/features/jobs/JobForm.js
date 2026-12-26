@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { createEmptyJob, normalizeJob, needsAppliedDate, JOB_STATUSES } from '../../utils/jobs';
+import { createEmptyJob, jobsStore, normalizeJob, needsAppliedDate, JOB_STATUSES } from '../../utils/jobs';
+import { findByLink } from '../../utils/sharedJob';
 import { DateInput } from '../../platform/dateTime';
 import { Page } from '../../ui/Layer';
-import { SectionTitle } from '../../ui/bits';
+import { Notice, SectionTitle } from '../../ui/bits';
 import Button from '../../ui/Button';
 import ChipsInput from '../../ui/ChipsInput';
 import Field, { Input, Select } from '../../ui/Field';
@@ -35,11 +36,12 @@ const validate = (job) => {
   return errors;
 };
 
-// Adds an application, or edits `job`. Mounted fresh each time it opens.
-const JobForm = ({ job, onClose }) => {
+// Adds an application, starting from `draft` if there is one, or edits `job`. Mounted fresh each time it opens.
+const JobForm = ({ job, draft, onClose }) => {
   const { c, statusTone } = useTheme();
   const toast = useToast();
-  const [data, setData] = useState(() => (job ? normalizeJob(job) : createEmptyJob()));
+  const [data, setData] = useState(() => (job ? normalizeJob(job) : { ...createEmptyJob(), ...draft }));
+  const [tracked] = useState(() => draft && findByLink(jobsStore.getSnapshot().value, draft.jobLink));
   const [showErrors, setShowErrors] = useState(false);
   const skillsRef = useRef(null);
   const scrollRef = useRef(null);
@@ -92,6 +94,7 @@ const JobForm = ({ job, onClose }) => {
       )}
     >
       <View style={styles.form}>
+        {tracked && <Notice icon="copy">You already have this link, for {tracked.position} at {tracked.company}.</Notice>}
         <View {...track('role')} style={styles.fields}>
           <Field label="Company" required error={errors.company}>
             <Input label="Company" value={data.company} onChange={set('company')} invalid={errors.company} maxLength={40} placeholder="Acme Corp" autoCapitalize="words" />
