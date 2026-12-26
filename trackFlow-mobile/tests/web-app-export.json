@@ -1,0 +1,245 @@
+{
+  "type": "trackflow-export",
+  "version": 2,
+  "jobs": [
+    {
+      "id": "90cf0913-f814-4cdd-8e46-52683fdf154f",
+      "company": "Acme",
+      "position": "Dev",
+      "salary": "12.5",
+      "keySkills": [
+        "React",
+        "Node",
+        "Vue"
+      ],
+      "status": "Applied",
+      "date": "2026-12-01",
+      "location": "",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [],
+      "emailLog": [],
+      "updatedAt": "2026-12-25T15:38:00.894Z"
+    },
+    {
+      "id": "2",
+      "company": "Zerodha",
+      "position": "Backend Engineer",
+      "salary": "22",
+      "keySkills": [
+        "Go",
+        "Postgres"
+      ],
+      "status": "Applied",
+      "date": "2026-12-09",
+      "location": "Remote",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [],
+      "emailLog": []
+    },
+    {
+      "id": "3",
+      "company": "Swiggy",
+      "position": "Full Stack Engineer",
+      "salary": "32",
+      "keySkills": [],
+      "status": "Scheduled",
+      "date": "2026-12-19",
+      "location": "Bengaluru",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [
+        {
+          "type": "aptitude",
+          "status": "scheduled",
+          "date": "2026-12-26",
+          "time": "10:00"
+        }
+      ],
+      "emailLog": []
+    },
+    {
+      "id": "4",
+      "company": "CRED",
+      "position": "Senior Frontend Engineer",
+      "salary": "42",
+      "keySkills": [
+        "React"
+      ],
+      "status": "Offered",
+      "date": "2026-11-25",
+      "location": "",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [
+        {
+          "type": "interview",
+          "status": "completed",
+          "date": "2026-12-05"
+        },
+        {
+          "type": "hr_round",
+          "status": "completed",
+          "date": "2026-12-15"
+        }
+      ],
+      "emailLog": []
+    },
+    {
+      "id": "5",
+      "company": "Freshworks",
+      "position": "Software Engineer",
+      "salary": "18",
+      "keySkills": [],
+      "status": "Rejected",
+      "date": "2026-11-15",
+      "location": "",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [],
+      "emailLog": []
+    },
+    {
+      "id": "6",
+      "company": "Atlassian",
+      "position": "Frontend Developer",
+      "salary": "",
+      "keySkills": [],
+      "status": "Applied",
+      "date": "2026-12-25",
+      "location": "Remote",
+      "jobLink": "https://atlassian.com/careers/1",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [],
+      "emailLog": [],
+      "updatedAt": "2026-12-25T15:38:07.133Z",
+      "progressAt": "2026-12-25T15:38:07.133Z"
+    },
+    {
+      "id": "7",
+      "company": "Postman",
+      "position": "API Engineer",
+      "salary": "26",
+      "keySkills": [],
+      "status": "Pending",
+      "date": "2026-12-16",
+      "location": "",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "+91 98765 43210",
+      "hiringStages": [],
+      "emailLog": []
+    },
+    {
+      "id": "8",
+      "company": "Tata 1mg",
+      "position": "Developer",
+      "salary": "7",
+      "keySkills": [],
+      "status": "Withdrawn",
+      "date": "2026-12-03",
+      "location": "",
+      "jobLink": "",
+      "notes": "",
+      "recruiterName": "",
+      "recruiterContact": "",
+      "hiringStages": [],
+      "emailLog": []
+    }
+  ],
+  "sender": {
+    "name": "Alex Morgan",
+    "phone": "+91 90000 00000",
+    "linkedin": "https://www.linkedin.com/in/alex",
+    "github": "https://github.com/alex",
+    "portfolio": "",
+    "experience": "3+ years",
+    "noticePeriod": "30 days"
+  },
+  "pitchProfiles": [
+    {
+      "id": "p1",
+      "name": "Frontend",
+      "defaultRole": "Frontend Engineer",
+      "subjectTag": "React & TypeScript",
+      "intro": "I'm a frontend engineer with {experience} of experience building web apps in React.",
+      "highlights": [
+        "Rebuilt the checkout flow, cutting load times by 40%",
+        "Built a component library used by 6 teams"
+      ],
+      "summary": "I'm a frontend engineer with {experience} of experience in React.",
+      "keywords": [
+        "frontend",
+        "react"
+      ]
+    },
+    {
+      "id": "0b932e71-c4ab-406a-b43d-902e705331fc",
+      "name": "Frontend (copy)",
+      "defaultRole": "Frontend Engineer",
+      "subjectTag": "React & TypeScript",
+      "intro": "I'm a frontend engineer with {experience} of experience building web apps in React.",
+      "highlights": [
+        "Rebuilt the checkout flow, cutting load times by 40%",
+        "Built a component library used by 6 teams"
+      ],
+      "summary": "I'm a frontend engineer with {experience} of experience in React.",
+      "keywords": [
+        "frontend",
+        "react"
+      ]
+    },
+    {
+      "id": "27dd6189-ddbf-4a3f-a07e-65d4cb175b63",
+      "name": "Backend",
+      "defaultRole": "Backend Engineer",
+      "subjectTag": "Backend",
+      "intro": "I'm a backend-focused software engineer with {experience} of experience building production services in [languages and frameworks], with hands-on work in [databases, queues, caching].",
+      "highlights": [
+        "[A service or system you designed], [what it enabled or the scale it handles]",
+        "[A performance, reliability or security improvement], [the measurable result]",
+        "[A side project or open-source work], [its stack and what it does]"
+      ],
+      "summary": "I'm a backend engineer with {experience} of experience in [main stack], most recently [your latest notable work].",
+      "keywords": [
+        "backend",
+        "api",
+        "java",
+        "spring",
+        "node",
+        "python",
+        "go",
+        "sql",
+        "microservices"
+      ]
+    }
+  ],
+  "resumes": [
+    {
+      "pitchId": "0b932e71-c4ab-406a-b43d-902e705331fc",
+      "name": "Alex Résumé.pdf",
+      "updatedAt": "2026-12-25T15:36:33.042Z",
+      "data": "JVBERi0xLjQgc2FtcGxl"
+    },
+    {
+      "pitchId": "p1",
+      "name": "Alex Résumé.pdf",
+      "updatedAt": "2026-12-25T15:36:33.042Z",
+      "data": "JVBERi0xLjQgc2FtcGxl"
+    }
+  ]
+}
